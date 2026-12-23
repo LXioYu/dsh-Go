@@ -1,20 +1,11 @@
-# Builds an APK of this branch on a GitHub-hosted runner. The release workflow
-# needs a self-hosted runner that a fork does not have, so this one sets up the
-# toolchain itself: JDK 17, Flutter, Android SDK + NDK.
-name: Test APK (hosted)
+# Builds a release APK of this branch on a GitHub-hosted runner. The repository"s
+# release workflow needs a self-hosted runner a fork does not have, so this one
+# sets up the toolchain itself: JDK 17, Flutter, Android SDK + NDK.
+name: Release APK (hosted)
 
 on:
   push:
     branches: [ci/apk-test]
-  workflow_dispatch:
-    inputs:
-      mode:
-        description: build type
-        type: choice
-        default: debug
-        options:
-          - debug
-          - release
 
 permissions:
   contents: read
@@ -22,12 +13,11 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       FLUTTER_VERSION: 3.47.7
       TZ: Asia/Shanghai
       DSH_MAVEN_MIRRORS: "0"
-      MODE: debug
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -41,6 +31,10 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      - name: System tools for the runtime build
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends gpgv xz-utils
       - name: Android SDK and NDK
         run: |
           set -euo pipefail
@@ -62,25 +56,18 @@ jobs:
           flutter_root="$(dirname "$(dirname "$(command -v flutter)")")"
           printf "sdk.dir=%s\nflutter.sdk=%s\n" "$ANDROID_HOME" "$flutter_root" > android/local.properties
           flutter pub get
-      - name: Runtime bundle, tawcroot and root-pty (release only)
-        if: github.event.inputs.mode == 'release'
+      - name: Runtime bundle, tawcroot and root-pty
         run: |
           set -euo pipefail
           bash runtime/build-runtime.sh arm64-v8a
           python3 -I tooling/check_runtime_bundle.py arm64
           python3 -I runtime/tawcroot/build.py
           python3 -I runtime/root-pty/build.py
-      - name: Build APK
-        run: |
-          set -euo pipefail
-          if [ "$MODE" = "release" ]; then
-            tooling/build-apk.sh --no-companion --build-name 2.3.2-chroot
-          else
-            tooling/build-apk.sh --debug --no-star --no-companion --build-name 2.3.2-chroot
-          fi
+      - name: Build release APK
+        run: tooling/build-apk.sh --no-companion --build-name 2.3.2-chroot
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: apk-${{ env.MODE }}
+          name: apk-release
           path: app/build/app/outputs/flutter-apk/*.apk
           retention-days: 7
           if-no-files-found: error
