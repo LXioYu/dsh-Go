@@ -420,7 +420,7 @@ class DshProcess(
         val su = ChrootLaunch.findSu() ?: return
         val runtimeDir = File(rootPath).parentFile ?: return
         val script = ChrootLaunch.reapScriptFile(runtimeDir)
-        script.writeText(ChrootLaunch.reapScript(rootPath))
+        script.writeText(ChrootLaunch.reapScript(rootPath, AndroidProcess.myUid()))
         script.setReadable(true, false)
         val killed = try {
             val p = ProcessBuilder(su, "-c", "exec /system/bin/sh ${ChrootLaunch.quote(script.absolutePath)}")

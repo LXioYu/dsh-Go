@@ -104,8 +104,11 @@ class ChrootLaunchTest {
     }
 
     @Test fun staleEngineSweepTargetsOnlyThisRootfs() {
-        val script = ChrootLaunch.reapScript(root)
+        val script = ChrootLaunch.reapScript(root, 10403)
         assertTrue(script.contains("R='$root'"))
+        // Another app instance in a VM shares the path marker: only our own uid is swept.
+        assertTrue(script.contains("U=10403\n"))
+        assertTrue(script.contains("stat -c %u"))
         // Ownership comes from the rootfs marker every guest process carries, never from the name.
         assertTrue(script.contains("grep -qx \"DSH_GO_RUNTIME_ROOT=\$R\""))
         // Only the engine itself is killed: the forced-stop leftover holds the fixed port.

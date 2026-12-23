@@ -144,16 +144,19 @@ object ChrootLaunch {
      * under `su` (the su domain), so the app's own uid sweep cannot read its /proc entries and
      * never signals it: after a force-stop the stale engine keeps listening on the fixed port.
      * Root sees those processes, so match the rootfs marker every guest process carries in its
-     * environment and kill this rootfs' engine (`lib/bin.js`) only. Prints the number killed.
+     * environment and kill this rootfs' engine (`lib/bin.js`) only. Only processes of the app's
+     * own [uid] are killed (other app instances in a VM share the path). Prints the number killed.
      */
     /** Written before every start: kills the guest processes an earlier launch left behind. */
     fun reapScriptFile(runtimeDir: File): File = File(runtimeDir, "reap-leftovers.sh")
 
-    fun reapScript(rootPath: String): String = """
+    fun reapScript(rootPath: String, uid: Int): String = """
         |R=${quote(rootPath)}
+|U=$uid
 |n=0
 |for d in /proc/[0-9]*; do
 |  [ -r "${'$'}d/environ" ] || continue
+|  [ "${'$'}(/system/bin/stat -c %u "${'$'}d" 2>/dev/null)" = "$U" ] || continue
 |  /system/bin/tr '\0' '\n' < "${'$'}d/environ" 2>/dev/null | /system/bin/grep -qx "DSH_GO_RUNTIME_ROOT=${'$'}R" || continue
 |  case "${'$'}(/system/bin/tr '\0' ' ' < "${'$'}d/cmdline" 2>/dev/null)" in
 |    *'/lib/bin.js'*) /system/bin/kill -9 "${'$'}{d#/proc/}" 2>/dev/null && n=${'$'}((n+1)) ;;
