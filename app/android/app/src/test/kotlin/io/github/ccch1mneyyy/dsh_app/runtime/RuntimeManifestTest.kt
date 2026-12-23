@@ -6,7 +6,7 @@ import org.junit.Test
 
 class RuntimeManifestTest {
     private fun metadata() = JSONObject().put("runtimeVersion", "new").put("abi", "arm64-v8a")
-        .put("launch", JSONObject().put("argv", org.json.JSONArray(listOf("proot", "-r", "{rootfs}")))
+        .put("launch", JSONObject().put("argv", org.json.JSONArray(listOf("/usr/bin/env", "-i", "{GUEST_ENV}")))
             .put("env", JSONObject().put("HOME", "/root")))
 
     private fun layer(name: String, bytes: Long, unpacked: Long) = JSONObject()
@@ -23,7 +23,7 @@ class RuntimeManifestTest {
         assertNull(manifest.archives.single().sha256)
         assertEquals(-1L, manifest.archives.single().bytes)
         assertEquals(manifest.archives, manifest.archivesForInstall(true))
-        assertEquals(listOf("proot", "-r", "{rootfs}"), manifest.launchArgv)
+        assertEquals(listOf("/usr/bin/env", "-i", "{GUEST_ENV}"), manifest.launchArgv)
         assertEquals(mapOf("HOME" to "/root"), manifest.launchEnv)
     }
 

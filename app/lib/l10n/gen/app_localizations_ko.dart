@@ -20569,12 +20569,6 @@ class L10nKo extends L10n {
   String get phoneFailureLaunchHint => '로그에서 원인을 확인하거나 원격 호스트에 연결해 계속 사용하세요';
 
   @override
-  String get phoneFailureTawcHint => 'PRoot로 로컬 엔진을 시작하지 못했어요. tawcroot로 실행해 볼 수 있으며 기존 런타임과 데이터는 그대로 유지돼요.';
-
-  @override
-  String get phoneFailureRetryWithTawcroot => 'tawcroot로 시작';
-
-  @override
   String get phoneFailureNoSpaceHint => '저장 공간을 조금 확보한 뒤 다시 시도해 주세요';
 
   @override
@@ -21021,51 +21015,7 @@ class L10nKo extends L10n {
   String get phoneDeveloperOptions => '개발자 옵션';
 
   @override
-  String get phoneDirectEngine => '로컬 엔진 직접 실행';
-
-  @override
-  String get phoneDirectHint =>
-      '실험 기능이며 기본값은 꺼짐이에요. 다음 시작부터 적용돼요.\n\n일부 기기(예: Android 16)에서는 직접 실행이 차단될 수 있으며, 이 경우 자동으로 호환 실행으로 전환되고 데이터는 안전해요.';
-
-  @override
-  String get phoneDirectFailedHint => '직접 실행에 실패해 호환 실행으로 자동 전환됐어요. 엔진을 중지한 뒤 다시 켜서 시도할 수 있어요.';
-
-  @override
-  String get phoneDirectCompatibleHint => '이번에는 호환 실행으로 전환됐어요(위 이유 참고). 옵션은 유지되며 다음 시작 때 다시 시도해요.';
-
-  @override
-  String get phoneDirectStopFirst => '실행 방식을 바꾸기 전에 먼저 로컬 엔진을 중지해 주세요.';
-
-  @override
-  String get phoneDirectSafeHint => '안전 모드에서는 호환 실행을 사용해요. 일반 모드로 돌아오면 이 설정이 적용돼요.';
-
-  @override
-  String get phoneDirectNeedsRuntime => '이 옵션을 사용하려면 직접 실행을 지원하는 런타임이 필요해요.';
-
-  @override
-  String get phoneDirectChangeFailed => '실행 방식을 바꾸지 못했어요. 로컬 엔진을 중지한 뒤 다시 시도해 주세요.';
-
-  @override
-  String get phoneTawcEngine => 'tawcroot 고속 실행';
-
-  @override
-  String get phoneTawcHint =>
-      '기본값은 켜짐이며 다음 시작부터 적용돼요(\'직접 실행\'과 동시 사용 불가). 시작 속도가 약 3배 빨라지고 패키지 설치와 apt도 빨라져요. 실패하면 호환 실행으로 자동 전환돼요.\n\n끈 뒤 첫 시작에서는 하드 링크를 일반 파일로 정리하므로 시간이 조금 더 걸릴 수 있어요.';
-
-  @override
-  String get phoneTawcFailedHint => 'tawcroot 시작에 실패해 호환 실행으로 전환됐어요. 엔진을 중지한 뒤 다시 켜서 시도할 수 있어요.';
-
-  @override
-  String get phoneTawcUnavailable => '현재 설치 패키지에 tawcroot가 포함되어 있지 않거나 Android 10 미만이에요';
-
-  @override
-  String get phoneLaunchTawcroot => 'tawcroot';
-
-  @override
-  String get phoneTawcLaunchFailed => 'tawcroot 시작 실패';
-
-  @override
-  String get phoneTawcUnsupported => '이번 시작 옵션은 tawcroot에서 아직 지원하지 않아 우선 호환 실행을 사용해요';
+  String get phoneDirectSafeHint => '안전 모드에서도 chroot로 실행해요.';
 
   @override
   String get phoneActualLaunchMode => '현재 실행 방식';
@@ -21077,31 +21027,10 @@ class L10nKo extends L10n {
   String get phoneLastLaunchSelection => '마지막 실행 방식';
 
   @override
-  String get phoneDirectRejectedReason => '호환 실행 전환 이유';
+  String get phoneDirectRejectedReason => '실행 대체 이유';
 
   @override
   String get phoneLaunchFailureReason => '마지막 시작 실패';
-
-  @override
-  String get phoneReturnCompatible => '호환 실행으로 전환';
-
-  @override
-  String get phoneLaunchDirect => '직접 실행';
-
-  @override
-  String get phoneLaunchCompatible => '호환 실행';
-
-  @override
-  String get phoneDirectIncompatibleFiles => '플러그인 파일 정리가 필요해 우선 호환 실행을 사용해요';
-
-  @override
-  String get phoneDirectNotEnoughSpace => '저장 공간이 부족해 우선 호환 실행을 사용해요';
-
-  @override
-  String get phoneDirectMigrationFailed => '파일 정리가 끝나지 않아 우선 호환 실행을 사용해요';
-
-  @override
-  String get phoneDirectLaunchFailed => '직접 실행 실패';
 
   @override
   String get phoneLaunchStartFailed => '시작을 완료하지 못했어요';
@@ -21554,13 +21483,10 @@ class L10nKo extends L10n {
 
   @override
   String get phoneChrootHint =>
-      '기본적으로 꺼져 있으며 다음 실행부터 적용되고 「직접 실행」「tawcroot」와 택일입니다.\n\n휴대폰이 루팅되어 있어야 하며(Magisk / KernelSU / APatch) 안내가 나올 때 이 앱에 root 권한을 부여해야 합니다. 실패하면 호환 실행으로 자동 전환되며 데이터는 그대로 유지됩니다.';
+      '이 앱은 chroot로만 로컬 엔진을 실행해요.\n\n휴대폰이 루팅되어 있어야 하며(Magisk / KernelSU / APatch) 안내가 나올 때 이 앱에 root 권한을 부여해야 합니다. 권한이 없거나 필요한 도구가 없는 기기에서는 실행할 수 없으며 데이터는 그대로 유지돼요.';
 
   @override
   String get phoneChrootUnavailable => '이 기기에서는 chroot 실행을 사용할 수 없습니다 (root 권한과 시스템 unshare / mount / chroot 도구가 필요).';
-
-  @override
-  String get phoneChrootFailedHint => 'chroot 시작에 실패해 호환 실행으로 전환되었습니다. 엔진을 중지한 뒤 다시 켜서 시도할 수 있습니다.';
 
   @override
   String get phoneLaunchChroot => 'chroot 실행';
@@ -21569,7 +21495,7 @@ class L10nKo extends L10n {
   String get phoneChrootLaunchFailed => 'chroot 시작 실패';
 
   @override
-  String get phoneChrootUnsupported => '이번 시작 옵션은 chroot에서 아직 지원하지 않아 우선 호환 실행을 사용해요';
+  String get phoneChrootUnsupported => '이번 시작 옵션은 chroot에서 지원하지 않아 실행할 수 없어요';
 
   @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';

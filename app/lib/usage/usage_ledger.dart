@@ -74,7 +74,7 @@ const usageCountLimitsV3 = {'tavern': 5000, 'room': 1000, 'call': 500, 'tok_in':
 const usageAbis = {'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'};
 
 /// How the on-device engine was launched (`engine`), when it ran that day.
-const usageEngineModes = {'direct', 'proot'};
+const usageEngineModes = {'chroot'};
 
 /// Past days reported at most this far back; older ones are dropped.
 const usageBackfillDays = 7;

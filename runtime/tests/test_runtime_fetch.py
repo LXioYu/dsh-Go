@@ -341,25 +341,6 @@ os.replace(sys.argv[1], sys.argv[2])
                 self.assertEqual(Path(result.stdout).read_text(), self.payload)
                 self.assertEqual(self.calls()[before:], [primary] + ([backup] if backup else []) + [cas])
 
-    def test_pinned_termux_inputs_do_not_require_live_package_index(self):
-        for pkg, version, pool in (("proot", "5.1.107.105", "p"),
-                                   ("libtalloc", "2.6.0", "libt"),
-                                   ("libandroid-shmem", "0.7", "liba")):
-            for arch in ("aarch64", "x86_64"):
-                with self.subTest(pkg=pkg, arch=arch):
-                    name = f"{pkg}_{version}_{arch}.deb"
-                    primary = f"https://packages.termux.dev/apt/termux-main/pool/main/{pool}/{pkg}/{name}"
-                    cas = f"{self.store}/sha256-{self.sha}"
-                    self.routes = {primary: [22, "404"], cas: [0, self.payload]}
-                    before = len(self.calls())
-                    entry = ('PIN["$TEST_NAME"]="$EXPECTED"\n'
-                             f'value="$(termux_deb {pkg} {version} {arch})"\nprintf "%s" "$value"')
-                    result = self.run_shell(entry, dict(TEST_NAME=name, EXPECTED=self.sha,
-                                                       RUNTIME_INPUT_STORE_URL=self.store))
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertEqual(Path(result.stdout).read_text(), self.payload)
-                    self.assertEqual(self.calls()[before:], [primary, cas])
-
     def test_unknown_overrides_still_resolve_original_metadata(self):
         mirror = "https://mirrors.tuna.tsinghua.edu.cn/ubuntu-cdimage/ubuntu-base/releases/24.04/release"
         name = "ubuntu-base-fixture-base-amd64.tar.gz"
@@ -369,16 +350,6 @@ os.replace(sys.argv[1], sys.argv[2])
                                 dict(UBUNTU_VERSION="fixture", RUNTIME_INPUT_STORE_URL=self.store))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls(), [mirror + "/SHA256SUMS", mirror + "/" + name])
-        repo = "https://packages.termux.dev/apt/termux-main"
-        index = repo + "/dists/stable/main/binary-x86_64/Packages"
-        filename = "pool/main/f/fixture/fixture_1_x86_64.deb"
-        self.routes = {index: [0, f"Package: fixture\nVersion: 1\nFilename: {filename}\nSHA256: {self.sha}\n\n"],
-                       repo + "/" + filename: [0, self.payload]}
-        before = len(self.calls())
-        result = self.run_shell('value="$(termux_deb fixture 1 x86_64)"\nprintf "%s" "$value"',
-                                {"RUNTIME_INPUT_STORE_URL": self.store})
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.calls()[before:], [index, repo + "/" + filename])
 
     def test_configured_locked_npm_warms_same_cache_then_runs_offline(self):
         for kind in ("dsh", "pnpm"):

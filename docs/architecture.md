@@ -29,7 +29,7 @@ flowchart TB
     end
 
     subgraph Hosts["三端原生宿主"]
-        Android["Android (Kotlin, app/android/): DshFlutterEngine + MainActivity · PRoot/direct/tawcroot/chroot · 无障碍/Shizuku/ADB · APK 自更新"]
+        Android["Android (Kotlin, app/android/): DshFlutterEngine + MainActivity · chroot（需 Root）· 无障碍/Shizuku/ADB · APK 自更新"]
         iOS["iOS (Swift, app/ios/): AppDelegate + DshPlugin + EngineChannel · 同进程 NodeMobile · 可选 iSH · CoreDevice/XCTest · WidgetKit"]
         OHOS["HarmonyOS (ArkTS, app/ohos/): EntryAbility + libdsh_host.so · 同进程 Node --jitless · 虚拟进程/TinyEMU · 系统操作 · Form 卡片"]
     end
@@ -64,7 +64,7 @@ flowchart TB
 | 维度 | Android（Kotlin） | iOS（Swift / SPM） | HarmonyOS（ArkTS / oh-flutter） |
 |---|---|---|---|
 | **宿主入口** | `app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/DshFlutterEngine.kt`（单例引擎与插件注册）+ `MainActivity.kt` | `app/ios/Runner/AppDelegate.swift` + `app/ios/Runner/DshPlugin.swift` | `app/ohos/entry/src/main/ets/entryability/EntryAbility.ets` |
-| **本机引擎** | PRoot / direct / tawcroot / chroot（需 Root）运行 Ubuntu rootfs + Node（`runtime/build-runtime.sh`） | 同进程 NodeMobile（`--jitless`）+ `tooling/ios/specialize-runtime.py`；可选 `DshGuest.framework`（iSH Linux） | 同进程 N-API `libdsh_host.so` → `libnode.so`（`--jitless`）+ `runtime/ohos/process/` 虚拟进程；可选 TinyEMU Linux |
+| **本机引擎** | Android：chroot（需 Root）运行 Ubuntu rootfs + Node（`runtime/build-runtime.sh`） | 同进程 NodeMobile（`--jitless`）+ `tooling/ios/specialize-runtime.py`；可选 `DshGuest.framework`（iSH Linux） | 同进程 N-API `libdsh_host.so` → `libnode.so`（`--jitless`）+ `runtime/ohos/process/` 虚拟进程；可选 TinyEMU Linux |
 | **手机操控** | `PhoneGuest.kt` 注入 MCP → `PhoneCore`/`SafetyGate` → `a11y/`（无障碍+OCR）/ `background/`（Shizuku/ADB）/ `shell/` | `runtime/ios/phone/` → `IOSPhoneBridge`/`IOSPhoneTaskConsent` → CoreDevice / 签名 `PhoneRunner/`（XCTest）；内置浏览器与系统工具 | `app/ohos/entry/src/main/ets/phone/` 系统操作（应用/系统页/提醒/剪贴板），无跨 App 读屏与悬浮窗 |
 | **系统外设与更新** | 悬浮桌宠、桌面小组件、通知监听、常驻保活、APK 自更新（`dsh/update`） | WidgetKit 伙伴卡/灵动岛、可选宠物 PiP、Siri 快捷指令；无 APK 式自更新 | `CompanionFormAbility` 桌面卡片、HMS 分享、系统流式字幕；Dart AOT 由 macOS Actions 编译，Linux 打 HAP |
 | **权威参考** | `app/android/app/build.gradle.kts` | [`app/ios/README.md`](../app/ios/README.md)、[`tooling/ios/CHANNEL_COVERAGE.md`](../tooling/ios/CHANNEL_COVERAGE.md) | [`app/ohos/README.md`](../app/ohos/README.md)、[`docs/design/harmonyos/README.md`](design/harmonyos/README.md) |
@@ -76,7 +76,7 @@ flowchart TB
 | 路径 | 职责 | 关键入口 |
 |---|---|---|
 | `app/lib/` | Flutter 共享界面、状态与业务领域（Dart） | `app/lib/main.dart`、`app/lib/app.dart`、`app/lib/ui/`、`app/lib/state/` |
-| `app/android/` | Android Kotlin 原生宿主、PRoot/引擎管理、手机操控、自更新 | `app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/DshFlutterEngine.kt`、`app/android/app/build.gradle.kts` |
+| `app/android/` | Android Kotlin 原生宿主、chroot/引擎管理、手机操控、自更新 | `app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/DshFlutterEngine.kt`、`app/android/app/build.gradle.kts` |
 | `app/ios/` | iOS Swift 宿主（SPM）、同进程 NodeMobile、PhoneRunner、WidgetKit | `app/ios/Runner/AppDelegate.swift`、`app/ios/Runner/DshPlugin.swift`、`app/ios/Runner/EngineChannel.swift` |
 | `app/ohos/` | 鸿蒙 ArkTS 宿主工程、C++ N-API 宿主与桌面卡片（Android 不读） | `app/ohos/entry/src/main/ets/entryability/EntryAbility.ets`、`app/ohos/entry/src/main/cpp/` |
 | `app/windows/` | Windows（x64）桌面端 Win32 原生宿主（托盘、防火墙提权、剪贴板附件、文件拖拽、安装器桥） | `app/windows/runner/main.cpp`、`app/windows/runner/windows_installer.cpp` |
@@ -86,7 +86,7 @@ flowchart TB
 | `packages/dsh_remote/` | 远程传输栈（账号、Relay WS、WebRTC、Noise IK、`RemoteTunnelCarrier`、备份、远程 WebUI） | `packages/dsh_remote/lib/dsh_remote.dart` |
 | `packages/dsh_tavern/` | SillyTavern 兼容纯 Dart 酒馆引擎（角色卡/世界书/宏/正则；AGPL 上游见 `THIRD_PARTY_NOTICES.md`） | `packages/dsh_tavern/lib/dsh_tavern.dart` |
 | `packages/dartssh2/` | vendored SSH 客户端与压缩补丁 | `packages/dartssh2/VENDORED.md` |
-| `runtime/` | DSH 运行时构建、锁定依赖、直启/引导、tawcroot、补丁测试 | `runtime/build-runtime.sh`、`runtime/lib/rtbuild.py`、`runtime/locks/`、`runtime/tawcroot/` |
+| `runtime/` | DSH 运行时构建、锁定依赖、启动配置、补丁测试 | `runtime/build-runtime.sh`、`runtime/lib/rtbuild.py`、`runtime/locks/` |
 | `runtime/patches/` | 上游 DSH 补丁链（唯一应用顺序 + 双哈希锁 + 平台集合） | `runtime/patches/series`、`runtime/patches/pins.json` |
 | `runtime/bridge/dsh-go-bridge/` | App ↔ 引擎 HTTP/WS 桥（`/dsh-go/v1/*`）与预设注入 | `runtime/bridge/dsh-go-bridge/lib/index.js`、`runtime/bridge/dsh-go-bridge/cordis.patch.yml` |
 | `runtime/agent-host/` | 独立外部 agent 进程；自己的端口、鉴权和 `~/.dsh-go/agents` 数据目录，DSH 为可选对端 | `runtime/agent-host/bin/dsh-go-agents.js`、`runtime/agent-host/lib/server.js`、`runtime/agent-host/lib/service/`（安装、守护、自启）、`runtime/agent-host/lib/agents/` |
@@ -270,7 +270,7 @@ OpenAI 官方登录（`openai-siwc`）由 `app/assets/engine/auth/siwc/provider.
    - 执行主机的独立 daemon 内联文件操作与 hunk 实现；维护 `dsh-util-file-operations` / `dsh-fs-patch` 时须同步 `dsh-exec-host` 的 `env.files`，用 `runtime/tests/exec-host-files.test.mjs` 运行真实 daemon/worker。普通远程文件工具发送共享函数源码，既有兼容版本的远端 daemon 仍按上游规则复用。
 5. **协议双端对齐与危险操作**：改客户端、Bridge 或插件协议须同时检查对端与旧版本兼容；删除会话、权限、凭据等危险操作以 Host/引擎实际返回为准，失败返回稳定错误码，不静默吞掉；新增 Bridge 路由须同步 `runtime/bridge/dsh-go-bridge/lib/index.js`（分派 + `CAPABILITIES`）、[`docs/design/bridge-contract.md`](design/bridge-contract.md) 与 `packages/dsh_client/`。
 6. **真机验证边界与文档防腐烂**：
-   - 手机操控、PRoot/直接启动、APK 自更新、iOS 后台持续运行/XCTest/iSH、鸿蒙 HMS/后台/语音/卡片均须真机验证，桌面测试与 CI 不可替代。
+   - 手机操控、chroot 启动、APK 自更新、iOS 后台持续运行/XCTest/iSH、鸿蒙 HMS/后台/语音/卡片均须真机验证，桌面测试与 CI 不可替代。
    - **补丁不再单建维护合同**：新增或修改 `runtime/patches/` 补丁只维护 `.diff` + `runtime/patches/pins.json` + 对应 `runtime/tests/` 回归测试（在测试顶部简注不变量）与 commit/PR 描述，不再为单个补丁新建维护文档。
 
 ### 4.2 CI 工作流分工（`.github/workflows/`）
@@ -278,7 +278,7 @@ OpenAI 官方登录（`openai-siwc`）由 `app/assets/engine/auth/siwc/provider.
 | 分组 | 工作流 | 职责 |
 |---|---|---|
 | **通用 CI 与准入** | `ci.yml`、`pr-gate.yml`、`goldens.yml` | PR 按路径筛选 / `main` 全量验证（含文档卫生门禁，看 `CI OK`）、自动关闭外部 PR、手动渲染 golden |
-| **Android 运行时与发布** | `runtime.yml`、`tawcroot-compat.yml`、`release-apk.yml`、`phone-delay-benchmark.yml` | rootfs 运行时构建、tawcroot 兼容检查、手动发版 APK、手机操控延迟基准 |
+| **Android 运行时与发布** | `runtime.yml`、`release-apk.yml`、`phone-delay-benchmark.yml` | rootfs 运行时构建、手动发版 APK、手机操控延迟基准 |
 | **iOS 验证** | `ios-compile.yml`、`ios-guest.yml`、`ios-ui-tour.yml` | 模拟器/未签名 IPA 与嵌入式引擎回归、iSH guest 策略与构建、iOS UI 巡检 |
 | **HarmonyOS 构建** | `ohos-compile.yml`、`ohos-hap.yml`、`ohos-release-dispatch.yml` | macOS 编译 Dart AOT 产物（监听 `main`/`ohos/**` 等）、公开未签名 HAP 组装、发版派发 |
 | **macOS 桌面端构建** | `desktop-macos.yml` | macos-26 上打两种芯片的 `.dmg`，安装 Apple 芯片那份并走查（主机启动、红绿灯、全屏、关窗与退出），截图存产物；推 `macos/**` 分支也会触发 |

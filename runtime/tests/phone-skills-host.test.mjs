@@ -9,7 +9,6 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { attachPhoneSkills, inject, guestPhoneNames, selectSkills, nativeBridge } from
   '../../app/android/app/src/main/assets/phone/skills.mjs';
-import { createPaths } from '../direct/paths.mjs';
 
 if (!process.env.DSH_PREFIX) throw new Error('Set DSH_PREFIX to the prepared patched runtime');
 const base = join(resolve(process.env.DSH_PREFIX), 'node_modules/@deepseek-ai');
@@ -1059,10 +1058,10 @@ test('disposing an agent cancels an earlier turn draft even after a later turn s
   assert.equal(f.calls.find(call => call.op === 'offer').response, null);
 });
 
-test('Direct paths and a later relay connection work without replaying a failed request', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'phone-skills-direct-'));
+test('A later relay connection works without replaying a failed request', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'phone-skills-relay-'));
   const symbol = Symbol.for('dsh.go.direct'), before = globalThis[symbol];
-  globalThis[symbol] = createPaths(root, []);
+  globalThis[symbol] = { toHost: path => join(root, '.' + path) };
   t.after(async () => { if (before === undefined) delete globalThis[symbol]; else globalThis[symbol] = before;
     await rm(root, { recursive: true, force: true }); });
   await mkdir(join(root, 'opt/dsh-app/phone'), { recursive: true });

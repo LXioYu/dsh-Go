@@ -111,7 +111,7 @@ def main():
     args = parser.parse_args()
     baseline, prefix, out = args.baseline.resolve(), args.unpatched_prefix.resolve(), args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    protected = ['app/android', 'runtime/bridge', 'runtime/boot', 'runtime/direct', 'runtime/session-deletion', 'runtime/locks']
+    protected = ['app/android', 'runtime/bridge', 'runtime/boot', 'runtime/session-deletion', 'runtime/locks']
     sources = []
     observed_differences = {}
     def check_sources(scope, before, after):
@@ -191,7 +191,7 @@ def main():
     recipe = load('actual_shell_recipe', ROOT / 'runtime/tests/ohos/android-recipe-compat.test.py')
     fixtures = out / 'identical-external-fixtures'
     fixtures.mkdir()
-    for name in ('base', 'node', 'python', 'proot', 'talloc', 'shmem', 'extra1', 'extra2'):
+    for name in ('base', 'node', 'python', 'talloc', 'shmem', 'extra1', 'extra2'):
         (fixtures / name).write_text('identical external fixture ' + name + '\n')
     cases = []
     for abi in ('x86_64', 'arm64-v8a'):

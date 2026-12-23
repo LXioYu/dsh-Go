@@ -16,7 +16,7 @@ import org.json.JSONObject
  * Unpacks the bundled rootfs into app-private storage.
  *
  * Layout under filesDir/runtime:
- *   rootfs/            the active Linux root (proot -r)
+ *   rootfs/            the active Linux root (mounted by the chroot launcher)
  *   rootfs.version     runtimeVersion of the active rootfs
  *   staging/           in-progress extraction, swapped in atomically when done
  *   home.carry/        the user's /root while an upgrade swaps rootfs (see [activateRootfs])
@@ -278,9 +278,6 @@ internal fun activateRootfs(
     val versionFile = File(base, "rootfs.version")
     // A retry may install the same version. Retire its ready marker before replacing any tree.
     if (Files.deleteIfExists(versionFile.toPath())) syncDirectory(base)
-    // /opt is replaced below. Remember old direct use with the carried home so
-    // saved physical cwd paths remain readable after upgrading in PRoot mode.
-    DirectLaunch.preservePhysicalAlias(rootfs, if (carry.exists()) carry else home, retired)
     if (!carry.exists() && home.isDirectory && !home.renameTo(carry)) {
         throw IllegalStateException("could not keep the user's home")
     }

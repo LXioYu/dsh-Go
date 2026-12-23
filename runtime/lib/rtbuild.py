@@ -34,7 +34,6 @@ BOOT_CACHE = "/opt/dsh-go/boot-cache.mjs"
 BOOT_CACHE_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "boot", "boot-cache.mjs")
 LOCAL_WEB = "/opt/dsh-go/local-web.mjs"
 LOCAL_WEB_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "boot", "local-web.mjs")
-DIRECT_SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "direct")
 PNPM_BINS = {"pnpm": "pnpm.mjs", "pnpx": "pnpx.mjs", "pn": "pnpm.mjs", "pnx": "pnpx.mjs"}
 # Only these app-owned paths may change during an engine upgrade. Python (including
 # pip packages), dpkg, /usr and the rest of /usr/local remain the user's system.
@@ -842,16 +841,6 @@ class Entry:
             return f.read()
 
 
-def direct_native_inventory(entries):
-    """Snapshot the post-pruning bundled addons once for both hash and archive."""
-    files = {}
-    for path, entry in sorted(entries.items()):
-        if path.startswith("opt/dsh/node_modules/") and path.endswith(".node") and entry.kind == "file":
-            entry.data = entry.read()
-            files["/" + path] = hashlib.sha256(entry.data).hexdigest()
-    return {"schema": 1, "files": files}
-
-
 def norm_member(name):
     name = name.lstrip("/")
     while name.startswith("./"):
@@ -1052,8 +1041,8 @@ def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridg
       "export DSH_HOME=\"${DSH_HOME:-/root/.dsh}\"\n"
       "export XDG_DATA_DIRS=\"${XDG_DATA_DIRS-/usr/local/share:/usr/share:/system}\"\n"
       + ("export pnpm_config_registry=\"${pnpm_config_registry:-%s}\"\n" % NPMMIRROR if with_pnpm else ""))
-    f("etc/apt/apt.conf.d/99dsh-app-proot",
-      "// proot fakes root; apt's privilege drop to _apt only causes setgroups/permission noise.\n"
+    f("etc/apt/apt.conf.d/99dsh-app-apt",
+      "// apt runs as root inside the chroot; dropping to _apt only causes setgroups/permission noise.\n"
       "APT::Sandbox::User \"root\";\n"
       "Acquire::Retries \"3\";\n")
     f("opt/node/etc/npmrc",
@@ -1067,18 +1056,12 @@ def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridg
     s("usr/local/bin/npm", "../../../opt/node/bin/npm")
     s("usr/local/bin/npx", "../../../opt/node/bin/npx")
     s("usr/local/bin/corepack", "../../../opt/node/bin/corepack")
-    # `dsh web` (the app's launch) preloads the boot cache: proot makes each path lookup costly
-    # and DSH resolves the read-only /opt tree thousands of times while it boots.
+    # `dsh web` (the app's launch) preloads the boot cache: DSH resolves the read-only /opt
+    # tree thousands of times while it boots.
     with open(BOOT_CACHE_SRC, "rb") as src:
         E[BOOT_CACHE.lstrip("/")] = Entry("file", 0o644, data=src.read(), origin="overlay")
     with open(LOCAL_WEB_SRC, "rb") as src:
         E[LOCAL_WEB.lstrip("/")] = Entry("file", 0o644, data=src.read(), origin="overlay")
-    # Immutable direct-engine input; Android's per-install path config and
-    # wrappers live separately under opt/dsh-app/direct.
-    for name in sorted(os.listdir(DIRECT_SRC)):
-        if name.endswith(".mjs"):
-            with open(os.path.join(DIRECT_SRC, name), "rb") as src:
-                E["opt/dsh-go/direct/" + name] = Entry("file", 0o644, data=src.read(), origin="overlay")
     f("usr/local/bin/dsh",
       "#!/bin/sh\n"
       "# dsh-app shim: run the bundled DeepSeek Harness CLI with the bundled Node.\n"
@@ -1121,7 +1104,6 @@ def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridg
             patch += bridge_shared_rows()
         f(DSH_WEB_PATCH.lstrip("/"), patch)
     d("root/.dsh", 0o700)
-    d("root/.l2s", 0o700)          # PROOT_L2S_DIR: hard-link backing files (kept with /root on upgrade)
     d("root/workspace", 0o755)
     d("var/lib/dsh-app", 0o755)
     d("var/lib/dsh-app/shm", 0o1777)    # bound to /dev/shm
@@ -1684,12 +1666,6 @@ def cmd_assemble(args):
             report["warnings"].append("ELF LOAD align %s < 16 KiB (fails on 16 KiB-page kernels): %s"
                                       % (info["minLoadAlign"], p))
 
-    # Direct native loading supports only the exact bundled addon files, after
-    # architecture/libc pruning. This generated inventory is part of the hashed
-    # archive, never a hand-maintained asset or a grant to user profile packages.
-    entries["opt/dsh-go/direct/native-addons.json"] = Entry(
-        "file", 0o644, data=(json.dumps(direct_native_inventory(entries), sort_keys=True) + "\n").encode(), origin="overlay")
-
     # 6. Implicit parents, symlink normalisation, mode normalisation
     for p in list(entries):
         parent = posixpath.dirname(p)
@@ -1770,7 +1746,7 @@ def cmd_assemble(args):
 # manifest
 # ---------------------------------------------------------------------------
 def launch_template():
-    """The proot invocation the app runs (placeholders expanded by DshProcess.kt)."""
+    """The guest invocation the app runs inside the chroot (placeholders expanded by DshProcess.kt)."""
     guest_env = [
         "HOME=/root", "USER=root", "LOGNAME=root", "SHELL=/bin/bash",
         "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
@@ -1785,21 +1761,6 @@ def launch_template():
         "NODE_OPTIONS=--dns-result-order=ipv4first",
     ]
     argv = [
-        "{NATIVE_LIB_DIR}/libproot.so",
-        "--kill-on-exit", "--link2symlink", "--sysvipc", "-L", "-0",
-        "--rootfs={ROOTFS}", "--cwd=/root",
-        "-b", "/dev",
-        "-b", "/dev/urandom:/dev/random",
-        "-b", "/proc",
-        "-b", "/proc/self/fd:/dev/fd",
-        "-b", "/proc/self/fd/0:/dev/stdin",
-        "-b", "/proc/self/fd/1:/dev/stdout",
-        "-b", "/proc/self/fd/2:/dev/stderr",
-        "-b", "/sys",
-        "-b", "{ROOTFS}/var/lib/dsh-app/empty:/sys/fs/selinux",
-        "-b", "{ROOTFS}/var/lib/dsh-app/shm:/dev/shm",
-        "-b", "/system",
-        "-b", "/apex",
         "/usr/bin/env", "-i",
     ] + guest_env + [
         "{GUEST_ENV}",
@@ -1807,27 +1768,21 @@ def launch_template():
         "echo $$ > /tmp/dsh-web.pid; exec /usr/local/bin/dsh web --patch " + DSH_WEB_PATCH
         + " --host 127.0.0.1 --port {PORT} --no-open",
     ]
-    env = {
-        "PROOT_LOADER": "{NATIVE_LIB_DIR}/libproot-loader.so",
-        "PROOT_TMP_DIR": "{TMP}",
-        "PROOT_L2S_DIR": "{ROOTFS}/root/.l2s",
-        "LD_LIBRARY_PATH": "{NATIVE_LIB_DIR}",
-    }
+    env = {}
     return {
         "argv": argv,
         "env": env,
         "placeholders": {
-            "{NATIVE_LIB_DIR}": "applicationInfo.nativeLibraryDir (libs must be extracted: useLegacyPackaging=true)",
             "{ROOTFS}": "filesDir/runtime/rootfs",
-            "{TMP}": "app-private writable dir for PROOT_TMP_DIR (e.g. cacheDir/proot-tmp)",
-            "{FILES_DIR}": "context.filesDir (unused by this template)",
             "{PORT}": "loopback port chosen by the app",
             "{GUEST_ENV}": "standalone element -> zero or more KEY=VALUE from the app "
                            "(DEEPSEEK_API_KEY, TZ, ...); later assignments override the fixed ones",
         },
+        "launch": "chroot into the rootfs with a private mount namespace (/dev, /proc, /sys, "
+                  "/system, /apex); the guest runs as the app UID and its own GIDs (ChrootLaunch.kt)",
         "tokenLine": {
             "stream": "stdout",
-            "regex": "^dsh web: (http://127\\.0\\.0\\.1:[0-9]+/)\\?token=([A-Za-z0-9_-]+)",
+            "regex": r"^dsh web: (http://127\.0\.0\.1:[0-9]+/)\?token=([A-Za-z0-9_-]+)",
             "example": "dsh web: http://127.0.0.1:3080/?token=<43 base64url chars>",
             "note": "printed once, after every plugin has loaded; the server is listening by then",
         },
@@ -1843,16 +1798,14 @@ def launch_template():
         },
         "stop": {
             "pidFile": "{ROOTFS}/tmp/dsh-web.pid",
-            "graceful": "Os.kill(pid from pidFile, SIGTERM): dsh disposes plugins and exits 0; "
-                        "--kill-on-exit then reaps the rest and proot exits",
-            "fallback": "Os.kill(prootPid, SIGQUIT) kills every tracee; proot IGNORES SIGTERM/SIGINT/SIGHUP, "
-                        "so Process.destroy() alone does nothing and destroyForcibly() orphans node",
+            "graceful": "Os.kill(pid from pidFile, SIGTERM): dsh disposes plugins and exits 0",
+            "fallback": "Process.destroy() then destroyForcibly() on the chroot script, then every "
+                        "remaining process owned by this app UID is signalled",
         },
         "files": {
             "resolvConf": "{ROOTFS}/etc/resolv.conf",
             "dshHome": "{ROOTFS}/root/.dsh",
             "credentials": "{ROOTFS}/root/.dsh/.credentials.yaml (mode 0600; 'version: 1' + 'refs: {DEEPSEEK_API_KEY: ...}')",
-            "l2sDir": "{ROOTFS}/root/.l2s (must exist; created by the archive)",
         },
     }
 
@@ -1892,11 +1845,8 @@ def cmd_manifest(args):
         "nodeVersion": v["nodeVersion"],
         "pnpmVersion": v["pnpmVersion"],
         "ubuntuVersion": v["ubuntuVersion"],
-        "prootVersion": v["prootVersion"],
         "dshPatches": v.get("dshPatches", []),
         "dshGoBridge": {"version": v["dshGoBridge"], "path": DSH_GO_BRIDGE} if v.get("dshGoBridge") else None,
-        "tallocVersion": v["tallocVersion"],
-        "androidShmemVersion": v["androidShmemVersion"],
         "npmRegistry": "https://registry.npmmirror.com",
         "pnpmRegistry": NPMMIRROR,
         "pluginRegistries": {
@@ -1906,19 +1856,6 @@ def cmd_manifest(args):
         },
         "nativeMinSdk": 24,
         "jniLibs": jni,
-        "directEngine": {
-            "schema": 2,
-            "defaultEnabled": False,
-            "preload": "/opt/dsh-go/direct/preload.mjs",
-            "loader": "/usr/lib/" + ("x86_64-linux-gnu/ld-linux-x86-64.so.2" if args.abi == "x86_64" else "aarch64-linux-gnu/ld-linux-aarch64.so.1"),
-            "paths": "typed guest/physical path seams; same-path PRoot alias only for direct or a prior direct preparation",
-            "safeMode": "proot",
-            "tls": "Node bundled CA defaults; explicit extra CA environment retained",
-            "pnpmPackageImportMethod": "copy",
-            "moduleIdentity": "uncached physical identity at load; source and pinned bundled native addons use verified descriptors",
-            "nativeAddonInventory": "/opt/dsh-go/direct/native-addons.json",
-            "compatibilityGate": "nonempty or unreadable PRoot hard-link backing store selects proot; late L2S targets are refused without data migration",
-        },
         "launch": launch_template(),
         "build": v.get("build", {}),
     }

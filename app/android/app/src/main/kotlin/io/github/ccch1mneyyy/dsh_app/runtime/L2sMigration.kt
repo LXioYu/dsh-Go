@@ -281,6 +281,13 @@ class L2sMigration(
 
         private fun blocks(size: Long) = 4096 + (size + 4095) / 4096 * 4096
 
+        /** Whether an earlier PRoot launch left its fake hard-link store under `root/.l2s`. */
+        fun pending(rootfs: File): Boolean = try {
+            val backing = File(rootfs.canonicalFile, "root/.l2s").toPath()
+            val attributes = Files.readAttributes(backing, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+            attributes.isDirectory && Files.newDirectoryStream(backing).use { it.iterator().hasNext() }
+        } catch (_: NoSuchFileException) { false } catch (_: Exception) { true }
+
         /** Guest paths of the PRoot `-b host[:guest]` binds in [prootArgv] (before the guest command) and [extra]. */
         fun bindTargets(prootArgv: List<String>, extra: List<String>): List<String> {
             val end = prootArgv.indexOf("/usr/bin/env").let { if (it < 0) prootArgv.size else it }

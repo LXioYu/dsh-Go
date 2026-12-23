@@ -79,8 +79,6 @@ const _inTheApk = <LicenseEntry>[
   // Speech models bundled as assets (app/android/app/src/main/assets/speech).
   LicenseEntryWithLineBreaks(<String>['Silero VAD'], _sileroMit),
   LicenseEntryWithLineBreaks(<String>['smart-turn'], _smartTurnBsd2),
-  // Native launcher built from source (runtime/tawcroot/build.py).
-  LicenseEntryWithLineBreaks(<String>['tawcroot (tawc)'], _tawcMit),
   // flutter_webrtc's own MIT licence comes with its pub package; these are its NOTICE and
   // the native WebRTC it bundles.
   LicenseEntryWithLineBreaks(<String>['flutter_webrtc'], _flutterWebrtcNotice + _apache2),
@@ -281,14 +279,6 @@ Inlined MIT dependencies:
 $_mitTerms''';
 
 /// Shizuku-API (`dev.rikka.shizuku:api`, `provider`).
-/// tawc's tawcroot launcher (libtawcroot.so), commit a49a4075; everything outside tawc's deps/ is MIT.
-const _tawcMit = '''
-MIT License
-
-Copyright (c) 2026 Sophie Winter
-
-$_mitTerms''';
-
 const _shizukuMit = '''
 MIT License
 

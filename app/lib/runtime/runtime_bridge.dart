@@ -195,17 +195,9 @@ class RuntimeStatus {
     this.healthyAt,
     this.networkBlocked = false,
     this.networkBlockedAt,
-    this.directEngineEnabled = false,
-    this.directEngineAvailable = false,
-    this.directEngineActive = false,
-    this.directEngineFallbackReason,
-    this.tawcEngineEnabled = false,
-    this.tawcEngineAvailable = false,
-    this.tawcEngineActive = false,
-    this.chrootEngineEnabled = false,
     this.chrootEngineAvailable = false,
     this.chrootEngineActive = false,
-    this.tawcRecoveryAvailable = false,
+    this.launchFallbackReason,
     this.currentExecutionMode,
     this.launchSelectedMode,
     this.launchSpawned = false,
@@ -278,26 +270,16 @@ class RuntimeStatus {
   /// When the latest such block started; kept after it lifts.
   final DateTime? networkBlockedAt;
 
-  /// App-local launch option. Unknown/older runtimes remain on the default path.
-  final bool directEngineEnabled;
-  final bool directEngineAvailable;
-  final bool directEngineActive;
-  final String? directEngineFallbackReason;
-
-  /// The tawcroot launch, on by default (native `TawcrootLaunch`); one of it and Direct is on at most.
-  final bool tawcEngineEnabled;
-  final bool tawcEngineAvailable;
-  final bool tawcEngineActive;
-
-  /// The root chroot launch (Android only, off by default); at most one launch method is on.
-  final bool chrootEngineEnabled;
+  /// Android: can this device launch through chroot (root and system tools present)?
   final bool chrootEngineAvailable;
+
+  /// Android: the running process was launched through chroot.
   final bool chrootEngineActive;
 
-  /// Android can offer the opt-in launcher for the most recent PRoot failure.
-  final bool tawcRecoveryAvailable;
+  /// Why the latest attempt did not use the requested launch method.
+  final String? launchFallbackReason;
 
-  /// Native process observation, never inferred from the saved direct preference.
+  /// Native process observation of how the running process was launched.
   final String? currentExecutionMode;
 
   /// Latest attempt, including attempts that failed before spawning a process.
@@ -329,16 +311,9 @@ class RuntimeStatus {
   final String? documentsAuthority;
 
   Map<String, Object?> get launchDiagnostics => {
-    'directEngineEnabled': directEngineEnabled,
-    'directEngineAvailable': directEngineAvailable,
-    'directEngineActive': directEngineActive,
-    'directEngineFallbackReason': directEngineFallbackReason,
-    'tawcEngineEnabled': tawcEngineEnabled,
-    'tawcEngineAvailable': tawcEngineAvailable,
-    'tawcEngineActive': tawcEngineActive,
-    'chrootEngineEnabled': chrootEngineEnabled,
     'chrootEngineAvailable': chrootEngineAvailable,
     'chrootEngineActive': chrootEngineActive,
+    'launchFallbackReason': launchFallbackReason,
     'currentExecutionMode': currentExecutionMode,
     'launchSelectedMode': launchSelectedMode,
     'launchSpawned': launchSpawned,
@@ -390,17 +365,9 @@ class RuntimeStatus {
       final num ms => DateTime.fromMillisecondsSinceEpoch(ms.toInt()),
       _ => null,
     },
-    directEngineEnabled: map['directEngineEnabled'] == true,
-    directEngineAvailable: map['directEngineAvailable'] == true,
-    directEngineActive: map['directEngineActive'] == true,
-    directEngineFallbackReason: map['directEngineFallbackReason'] as String?,
-    tawcEngineEnabled: map['tawcEngineEnabled'] == true,
-    tawcEngineAvailable: map['tawcEngineAvailable'] == true,
-    tawcEngineActive: map['tawcEngineActive'] == true,
-    chrootEngineEnabled: map['chrootEngineEnabled'] == true,
     chrootEngineAvailable: map['chrootEngineAvailable'] == true,
     chrootEngineActive: map['chrootEngineActive'] == true,
-    tawcRecoveryAvailable: map['tawcRecoveryAvailable'] == true,
+    launchFallbackReason: map['launchFallbackReason'] as String?,
     currentExecutionMode: map['currentExecutionMode'] as String?,
     launchSelectedMode: map['launchSelectedMode'] as String?,
     launchSpawned: map['launchSpawned'] == true,
@@ -768,11 +735,6 @@ class RuntimeBridge {
       return false;
     }
   }
-
-  /// Takes effect on the next start; native code rejects changes while active.
-  Future<void> setDirectEngine(bool enabled) => _methods.invokeMethod<void>('setDirectEngine', {'enabled': enabled});
-  Future<void> setTawcEngine(bool enabled) => _methods.invokeMethod<void>('setTawcEngine', {'enabled': enabled});
-  Future<void> setChrootEngine(bool enabled) => _methods.invokeMethod<void>('setChrootEngine', {'enabled': enabled});
 
   /// Output around the last failure, tokens masked.
   Future<List<String>> failureLog() async => (await _methods.invokeListMethod<String>('failureLog')) ?? const [];

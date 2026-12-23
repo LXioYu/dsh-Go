@@ -428,9 +428,6 @@ class RuntimeLaunchFacts extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     String method(String mode) => switch (mode) {
-      'direct' => l10n.phoneLaunchDirect,
-      'proot' => l10n.phoneLaunchCompatible,
-      'tawcroot' => l10n.phoneLaunchTawcroot,
       'chroot' => l10n.phoneLaunchChroot,
       'ohos-embedded' => l10n.harmonyLaunchEmbedded,
       _ => mode,
@@ -450,17 +447,10 @@ class RuntimeLaunchFacts extends StatelessWidget {
         // A live process is that launch: the attempt only adds news once it ended.
         if (status.launchSelectedMode case final selected? when status.currentExecutionMode == null)
           InfoRow(label: l10n.phoneLastLaunchSelection, value: method(selected)),
-        if (status.directEngineFallbackReason case final reason?)
+        if (status.launchFallbackReason case final reason?)
           InfoRow(
             label: l10n.phoneDirectRejectedReason,
             value: switch (reason) {
-              'incompatibleFiles' => l10n.phoneDirectIncompatibleFiles,
-              'notEnoughSpace' => l10n.phoneDirectNotEnoughSpace,
-              'migrationFailed' => l10n.phoneDirectMigrationFailed,
-              'directFailed' => l10n.phoneDirectLaunchFailed,
-              'tawcrootFailed' => l10n.phoneTawcLaunchFailed,
-              'tawcrootUnsupported' => l10n.phoneTawcUnsupported,
-              'tawcrootNotBundled' || 'tawcrootApiTooOld' => l10n.phoneTawcUnavailable,
               'chrootFailed' => l10n.phoneChrootLaunchFailed,
               'chrootUnsupported' => l10n.phoneChrootUnsupported,
               'chrootUnavailable' => l10n.phoneChrootUnavailable,

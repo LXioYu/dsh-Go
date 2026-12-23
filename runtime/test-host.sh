@@ -1,19 +1,14 @@
 #!/usr/bin/env bash
-# Smoke-tests a built x86_64 rootfs on an x86_64 Linux host with bubblewrap (no proot: the
-# Termux proot is a bionic binary). Runs the guest half of manifest.launch.argv (from
-# `/usr/bin/env -i` on) exactly as the app would, then checks: pnpm and its registry plus a
-# real `dsh plugin` add/remove, token line, auth exchange, static health URL, graceful SIGTERM
-# via the pid file, an offline start, and the route guard patch plus dsh-go-bridge
-# (runtime/tests/route-guard.mjs against every registered route), and the native plugin protocol
-# end to end (runtime/tests/native-bridge.mjs --shipped) and its v1.2 capabilities
-# (runtime/tests/native-capabilities-live.mjs). bwrap has real hard links, so
-# pnpm under proot's --link2symlink is not covered here.
+# Smoke-tests a built x86_64 rootfs on an x86_64 Linux host with bubblewrap. Runs the guest half
+# of manifest.launch.argv (from `/usr/bin/env -i` on) exactly as the app would, then checks:
+# pnpm and its registry plus a real `dsh plugin` add/remove, token line, auth exchange, static
+# health URL, graceful SIGTERM via the pid file, an offline start, and the route guard patch
+# plus dsh-go-bridge (runtime/tests/route-guard.mjs against every registered route), and the
+# native plugin protocol end to end (runtime/tests/native-bridge.mjs --shipped) and its v1.2
+# capabilities (runtime/tests/native-capabilities-live.mjs).
 #
 #   runtime/test-host.sh [port]                  # RUNTIME_OUT=/path tests a staged build
 #   NETWORK=0 runtime/test-host.sh               # skip the sections that need the internet
-#   DIRECT_PROOT=/path/to/pinned-source-proot KOTLINC=kotlinc runtime/test-host.sh
-#   DIRECT_ONLY=1 DIRECT_ROOTFS=/disposable/rootfs DIRECT_MANIFEST=/fixture/manifest.json \
-#     DIRECT_PROOT=/path/to/pinned-source-proot KOTLINC=kotlinc runtime/test-host.sh
 set -euo pipefail
 HERE="$(CDPATH= cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ABI=x86_64
@@ -21,11 +16,6 @@ PORT="${1:-38080}"
 NETWORK="${NETWORK:-1}"
 ROOT="$HERE/.work/$ABI/verify-rootfs"
 MANIFEST="${RUNTIME_OUT:-$HERE/out}/$ABI/assets/runtime/manifest.json"
-if [[ "${DIRECT_ONLY:-0}" == 1 ]]; then
-  exec bash "$HERE/tests/direct/run-tests.sh" "${DIRECT_ROOTFS:?DIRECT_ROOTFS required}" \
-    "${DIRECT_MANIFEST:-$MANIFEST}" "${DIRECT_PROOT:?DIRECT_PROOT required}" \
-    "${DIRECT_OUT:-$HERE/.work/$ABI/direct-evidence}" "$PORT"
-fi
 command -v bwrap >/dev/null || { echo "bwrap required" >&2; exit 1; }
 [[ "$(uname -m)" == x86_64 ]] || { echo "x86_64 host required" >&2; exit 1; }
 
@@ -87,7 +77,7 @@ run --share-net -- "${GUEST[@]:0:${#GUEST[@]}-3}" /bin/bash -c '
   python3 -m venv /tmp/venv
   /tmp/venv/bin/pip install -q six
   /tmp/venv/bin/python -c "import six; print(\"venv+pip install ok\", six.__version__)"
-  git ls-remote https://github.com/termux/proot HEAD | cut -c1-12 | sed "s/^/git https ok: /"
+  git ls-remote https://github.com/nodejs/node HEAD | cut -c1-12 | sed "s/^/git https ok: /"
   cd /tmp
   git init -q demo
   cd demo
@@ -267,25 +257,4 @@ wait "$BG" 2>/dev/null || true
 rm -rf "$ROOT/tmp/native-test"
 
 echo "== dsh home after runs"; ls -A "$ROOT/root/.dsh" | head -20
-echo "== direct glibc launch (Linux source build; Android permission/lifecycle still needs a device)"
-if [[ -n "${DIRECT_PROOT:-}" ]]; then
-  # Earlier plugin/route tests exercise mutable profile state. Use another
-  # extraction of the same pinned archives for the direct/proot comparison.
-  # The true non-root session gate must be able to traverse every ancestor.
-  # Only this new disposable directory has its mode/ownership changed.
-  DIRECT_ROOT="$(mktemp -d /tmp/dsh-direct-host.XXXXXX)"
-  chmod 0755 "$DIRECT_ROOT"
-  for archive in "${archives[@]}"; do
-    tar -xf "$(dirname "$MANIFEST")/$archive" -C "$DIRECT_ROOT"
-  done
-  if bash "$HERE/tests/direct/run-tests.sh" "$DIRECT_ROOT" "$MANIFEST" "$DIRECT_PROOT" \
-    "${DIRECT_OUT:-$HERE/.work/$ABI/direct-evidence}" "$((PORT + 4))"; then
-    pass "direct host gate"
-    rm -rf "$DIRECT_ROOT"
-  else
-    fail "direct host gate (see evidence directory; disposable root retained at $DIRECT_ROOT)"
-  fi
-else
-  echo '  SKIP: set DIRECT_PROOT to a Linux build of the pinned Termux PRoot source and KOTLINC to a Kotlin compiler.'
-fi
 exit $FAILED

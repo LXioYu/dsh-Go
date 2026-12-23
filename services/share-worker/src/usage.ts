@@ -28,7 +28,7 @@ const FIELDS_V2 = [...FIELDS, 'model', 'rom'] as const;
 /** maker, model and rom: what usageMaker() on the phone leaves. */
 const DEVICE_TEXT = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,31}$/;
 const ABIS = ['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'];
-const ENGINES = ['direct', 'proot', 'none'];
+const ENGINES = ['chroot', 'direct', 'proot', 'none'];
 
 export interface UsageReport {
   /** The contract: 1, 2 or 3. */

@@ -1,6 +1,6 @@
 // dsh-app boot cache for `dsh web`, preloaded by the /usr/local/bin/dsh shim (`--import`).
 //
-// Under proot every path lookup traps into the tracer. While DSH boots, its plugin loader
+// While DSH boots, its plugin loader
 // canonicalizes and probes the same read-only package tree thousands of times (realpath walks
 // every component, `existsSync` probes each node_modules level, the same package.json is read
 // again and again). Until the server prints its URL line, those calls for paths below ROOTS are
@@ -213,8 +213,7 @@ export function install({ roots = ROOTS, fsImpl = fs, stdout = process.stdout, m
 // Preloaded by the shim for `dsh web` only; inert anywhere else (workers, other commands).
 if (isMainThread && process.argv[2] === 'web' && process.env.DSH_GO_BOOT_CACHE !== '0') {
   try {
-    const root = globalThis[Symbol.for('dsh.go.direct')]?.root;
-    install({ roots: root ? ROOTS.map((path) => root + path) : ROOTS });
+    install();
   } catch {
     // Never in the way of the launch: without the cache DSH just boots slower.
   }

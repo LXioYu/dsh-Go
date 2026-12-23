@@ -20477,12 +20477,6 @@ class L10nZh extends L10n {
   String get phoneFailureLaunchHint => '查看日志了解原因，或连接远程主机继续使用';
 
   @override
-  String get phoneFailureTawcHint => 'PRoot 启动本机引擎失败，可改用 tawcroot 启动，原有运行环境和数据不受影响。';
-
-  @override
-  String get phoneFailureRetryWithTawcroot => '用 tawcroot 启动';
-
-  @override
   String get phoneFailureNoSpaceHint => '清理一些空间后重试';
 
   @override
@@ -20927,49 +20921,7 @@ class L10nZh extends L10n {
   String get phoneDeveloperOptions => '开发者选项';
 
   @override
-  String get phoneDirectEngine => '直接启动本机引擎';
-
-  @override
-  String get phoneDirectHint => '实验功能，默认关闭，下次启动生效。\n\n部分机型（如 Android 16）会拦截直接启动，届时自动回退兼容启动，数据不受影响。';
-
-  @override
-  String get phoneDirectFailedHint => '直接启动未成功，已自动切回兼容启动。停掉引擎后可重新打开再试。';
-
-  @override
-  String get phoneDirectCompatibleHint => '本次已回退兼容启动（原因见上）；选项保留，下次启动再试。';
-
-  @override
-  String get phoneDirectStopFirst => '请先停止本机引擎，再切换启动方式。';
-
-  @override
-  String get phoneDirectSafeHint => '安全模式使用兼容启动；恢复正常模式后应用此选项。';
-
-  @override
-  String get phoneDirectNeedsRuntime => '此选项需要支持直接启动的运行环境。';
-
-  @override
-  String get phoneDirectChangeFailed => '未能切换启动方式，请停止本机引擎后重试。';
-
-  @override
-  String get phoneTawcEngine => 'tawcroot 加速启动';
-
-  @override
-  String get phoneTawcHint => '默认开启，下次启动生效，与「直接启动」二选一。启动提速约 3 倍，装包和 apt 也更快；失败会自动回退兼容启动。\n\n关闭后的首次启动需把硬链接整理回普通文件，耗时略长。';
-
-  @override
-  String get phoneTawcFailedHint => 'tawcroot 启动失败，已切回兼容启动。停掉引擎后可重新开启再试。';
-
-  @override
-  String get phoneTawcUnavailable => '当前安装包不含 tawcroot，或系统低于 Android 10';
-
-  @override
-  String get phoneLaunchTawcroot => 'tawcroot';
-
-  @override
-  String get phoneTawcLaunchFailed => 'tawcroot 未启动成功';
-
-  @override
-  String get phoneTawcUnsupported => '这次的启动参数 tawcroot 还不支持，暂用兼容启动';
+  String get phoneDirectSafeHint => '安全模式同样通过 chroot 启动。';
 
   @override
   String get phoneActualLaunchMode => '当前运行方式';
@@ -20981,31 +20933,10 @@ class L10nZh extends L10n {
   String get phoneLastLaunchSelection => '上次启动方式';
 
   @override
-  String get phoneDirectRejectedReason => '兼容启动原因';
+  String get phoneDirectRejectedReason => '启动回退原因';
 
   @override
   String get phoneLaunchFailureReason => '上次启动失败';
-
-  @override
-  String get phoneReturnCompatible => '切回兼容启动';
-
-  @override
-  String get phoneLaunchDirect => '直接启动';
-
-  @override
-  String get phoneLaunchCompatible => '兼容启动';
-
-  @override
-  String get phoneDirectIncompatibleFiles => '插件文件待整理，暂用兼容启动';
-
-  @override
-  String get phoneDirectNotEnoughSpace => '空间不足，暂用兼容启动';
-
-  @override
-  String get phoneDirectMigrationFailed => '文件整理未完成，暂用兼容启动';
-
-  @override
-  String get phoneDirectLaunchFailed => '直接启动未成功';
 
   @override
   String get phoneLaunchStartFailed => '未能完成启动';
@@ -21454,13 +21385,10 @@ class L10nZh extends L10n {
 
   @override
   String get phoneChrootHint =>
-      '默认关闭，下次启动生效，与「直接启动」「tawcroot」三选一。\n\n需要手机已 Root（Magisk / KernelSU / APatch），并按系统提示授予本应用 root 权限。失败会自动回退兼容启动，数据不受影响。';
+      '本应用只能通过 chroot 启动本机引擎。\n\n需要手机已 Root（Magisk / KernelSU / APatch），并按系统提示授予本应用 root 权限。未授权或设备不支持时无法启动，数据不受影响。';
 
   @override
   String get phoneChrootUnavailable => '当前设备无法使用 chroot 启动（需要授权 root，且系统自带 unshare / mount / chroot）';
-
-  @override
-  String get phoneChrootFailedHint => 'chroot 启动失败，已切回兼容启动。停掉引擎后可重新开启再试。';
 
   @override
   String get phoneLaunchChroot => 'chroot 启动';
@@ -21469,7 +21397,7 @@ class L10nZh extends L10n {
   String get phoneChrootLaunchFailed => 'chroot 未启动成功';
 
   @override
-  String get phoneChrootUnsupported => '这次的启动参数 chroot 还不支持，暂用兼容启动';
+  String get phoneChrootUnsupported => '这次的启动参数 chroot 还不支持，无法启动';
 
   @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';

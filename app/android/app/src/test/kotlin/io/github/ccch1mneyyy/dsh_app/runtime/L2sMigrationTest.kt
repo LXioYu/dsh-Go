@@ -107,7 +107,7 @@ class L2sMigrationTest {
         }
         assertEquals(emptyList<String>(), storeEntries())
         assertTrue(Files.isDirectory(store, LinkOption.NOFOLLOW_LINKS))
-        assertNull(DirectLaunch.compatibilityReason(root))
+        assertFalse(L2sMigration.pending(root))
     }
 
     @Test fun manyNamesAcrossNestedDirectoriesKeepTheirContentAndAreIndependentAfterwards() {
@@ -211,7 +211,7 @@ class L2sMigrationTest {
         link("root/c", "root/d")
         migrate()
         assertEquals(listOf("not-proot"), storeEntries())
-        assertEquals(DirectLaunch.INCOMPATIBLE, DirectLaunch.compatibilityReason(root))
+        assertTrue(L2sMigration.pending(root))
         assertTrue(regular("root/c") && regular("root/d"))
     }
 
@@ -223,7 +223,7 @@ class L2sMigrationTest {
         assertDamagedChainKeepsBacking(removeIntermediate = true)
     }
 
-    @Test fun aMissingBackingDoesNotKeepUnrelatedOrphansOrBlockDirectLaunch() {
+    @Test fun aMissingBackingDoesNotKeepUnrelatedOrphansOrBlockTheNextStart() {
         file("root/gone", "lost")
         link("root/gone", "root/other")
         val intermediate = Files.readSymbolicLink(File(root, "root/gone").toPath())
@@ -234,7 +234,7 @@ class L2sMigrationTest {
 
         migrate()
 
-        assertNull(DirectLaunch.compatibilityReason(root))
+        assertFalse(L2sMigration.pending(root))
         assertEquals(emptyList<String>(), storeEntries())
         assertEquals("keep", text("root/live"))
         assertEquals("keep", text("root/live2"))
@@ -275,7 +275,7 @@ class L2sMigrationTest {
         var flushed = false
         migrate(flush = { beforeSlotRelease(); flushed = true })
         assertTrue(flushed)
-        assertNull(DirectLaunch.compatibilityReason(root))
+        assertFalse(L2sMigration.pending(root))
     }
 
     @Test fun aMissingBackingKeepsItsNestedBackingForRecovery() {
@@ -294,7 +294,7 @@ class L2sMigrationTest {
 
         assertEquals("recoverable", String(Files.readAllBytes(stored), Charsets.UTF_8))
         assertEquals(before, storeEntries())
-        assertEquals(DirectLaunch.INCOMPATIBLE, DirectLaunch.compatibilityReason(root))
+        assertTrue(L2sMigration.pending(root))
     }
 
     @Test fun aSurvivingNestedNameKeepsTheDamagedNamesRecoverable() {
@@ -333,7 +333,7 @@ class L2sMigrationTest {
             assertTrue(symlink("root/a") && symlink("root/b"))
             assertEquals(before, storeEntries())
             assertEquals("recoverable", text("root/survivor"))
-            assertEquals(DirectLaunch.INCOMPATIBLE, DirectLaunch.compatibilityReason(root))
+            assertTrue(L2sMigration.pending(root))
         }
     }
 
@@ -357,7 +357,7 @@ class L2sMigrationTest {
         assertEquals("recoverable", String(Files.readAllBytes(renamedBacking), Charsets.UTF_8))
         assertTrue(symlink("root/staged") && symlink("root/published"))
         assertEquals(!removeIntermediate, Files.isSymbolicLink(intermediate))
-        assertEquals(DirectLaunch.INCOMPATIBLE, DirectLaunch.compatibilityReason(root))
+        assertTrue(L2sMigration.pending(root))
         val beforeRetry = storeEntries()
         assertEquals(L2sMigration.Result.Done(links = 0, removed = 0), migrate())
         assertEquals(beforeRetry, storeEntries())
@@ -580,7 +580,7 @@ class L2sMigrationTest {
         Files.createSymbolicLink(store, elsewhere.toPath())
         assertEquals(L2sMigration.Result.Done(0, 0), migrate())
         assertEquals("keep", File(elsewhere, ".l2s.x0001.0002").readText())
-        assertEquals(DirectLaunch.INCOMPATIBLE, DirectLaunch.compatibilityReason(root))
+        assertTrue(L2sMigration.pending(root))
     }
 
     @Test fun unreadableBindPlaceholdersAreSkippedAndTheMigrationCompletes() {
@@ -592,7 +592,7 @@ class L2sMigrationTest {
         assertEquals(L2sMigration.Result.Done(links = 2, removed = 1), result)
         assertTrue(regular("root/a") && regular("root/b"))
         assertEquals(emptyList<String>(), storeEntries())
-        assertNull(DirectLaunch.compatibilityReason(root))
+        assertFalse(L2sMigration.pending(root))
     }
 
     @Test fun anyOtherUnreadableDirectoryStillStopsTheMigrationAndChangesNothing() {
@@ -623,7 +623,7 @@ class L2sMigrationTest {
             assertEquals("shared", text("data/another-package/b"))
             assertEquals(L2sMigration.Result.Done(0, 0), result)
             assertEquals(before, storeEntries())
-            assertEquals(DirectLaunch.INCOMPATIBLE, DirectLaunch.compatibilityReason(root))
+            assertTrue(L2sMigration.pending(root))
         }
 
         assertEquals(L2sMigration.Result.Done(2, 1), migrate(binds = binds))
@@ -631,7 +631,7 @@ class L2sMigrationTest {
             assertTrue(regular(name))
             assertEquals("shared", text(name))
         }
-        assertNull(DirectLaunch.compatibilityReason(root))
+        assertFalse(L2sMigration.pending(root))
     }
 
     @Test fun readableBindTargetsAreNotWalkedAndOddLinksAreLeftAlone() {
@@ -648,19 +648,6 @@ class L2sMigrationTest {
         assertEquals(2, (migrate() as L2sMigration.Result.Done).links)
         assertTrue(regular("root/a") && regular("root/b"))
         assertTrue(symlink("dev/stray") && symlink("tmp/dangling") && symlink("tmp/dangling-store") && symlink("tmp/loop"))
-    }
-
-    @Test fun bindTargetsAreTheGuestSidesOfTheLaunchBinds() {
-        val argv = listOf("{NATIVE_LIB_DIR}/libproot.so", "--kill-on-exit", "--link2symlink", "--sysvipc", "-L", "-0",
-            "--rootfs={ROOTFS}", "--cwd=/root", "-b", "/dev", "-b", "/dev/urandom:/dev/random", "-b", "/proc",
-            "-b", "/proc/self/fd:/dev/fd", "-b", "/sys", "-b", "{ROOTFS}/var/lib/dsh-app/empty:/sys/fs/selinux",
-            "-b", "{ROOTFS}/var/lib/dsh-app/shm:/dev/shm", "-b", "/system", "-b", "/apex",
-            "/usr/bin/env", "-i", "HOME=/root", "-b", "/not-a-bind", "/bin/sh", "-c", "exec dsh web")
-        assertEquals(
-            listOf("/dev", "/dev/random", "/proc", "/dev/fd", "/sys", "/sys/fs/selinux", "/dev/shm", "/system", "/apex",
-                "/sdcard", "/storage", "/data/rootfs"),
-            L2sMigration.bindTargets(argv, listOf("/storage/emulated/0:/sdcard", "/storage", "/data/rootfs:/data/rootfs")),
-        )
     }
 
     private companion object {

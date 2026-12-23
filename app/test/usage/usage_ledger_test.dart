@@ -74,26 +74,26 @@ void main() {
     expect(ledger.days['2026-10-28']!.plugins, 2);
   });
 
-  test('engine: only direct or proot, the last one seen that day', () {
+  test('engine: only chroot, the last one seen that day', () {
     final ledger = UsageLedger()
       ..engine('proot', _at(27))
-      ..engine('direct', _at(27, 13))
+      ..engine('chroot', _at(27, 13))
       ..engine('weird', _at(27, 14))
       ..touch(_at(28));
-    expect(ledger.days['2026-10-27']!.engine, 'direct');
+    expect(ledger.days['2026-10-27']!.engine, 'chroot');
     expect(ledger.days['2026-10-28']!.engine, isNull);
   });
 
   test('survives a round trip, and garbage reads as empty', () {
     final ledger = UsageLedger()
       ..count(UsageCount.share, _at(27))
-      ..engine('proot', _at(27))
+      ..engine('chroot', _at(27))
       ..plugins(4, _at(27))
       ..failed('2026-10-27');
     ledger.failed('2026-10-27');
     final back = UsageLedger.decode(ledger.encode());
     expect(back.days['2026-10-27']![UsageCount.share], 1);
-    expect(back.days['2026-10-27']!.engine, 'proot');
+    expect(back.days['2026-10-27']!.engine, 'chroot');
     expect(back.days['2026-10-27']!.plugins, 4);
     expect(back.days['2026-10-27']!.tries, 2);
     expect(back.lastPlugins, 4);
@@ -113,7 +113,7 @@ void main() {
   });
 
   test('the body: exactly the contract fields, counts included', () {
-    final record = UsageDayRecord(counts: {UsageCount.turns: 5, UsageCount.gen: 1}, plugins: 2, engine: 'direct');
+    final record = UsageDayRecord(counts: {UsageCount.turns: 5, UsageCount.gen: 1}, plugins: 2, engine: 'chroot');
     final body = usagePayload(
       iid: 'AAAAAAAAAAAAAAAAAAAAAA',
       day: '2026-10-30',
@@ -133,7 +133,7 @@ void main() {
       'abi': 'arm64-v8a',
       'maker': 'vivo',
       'lang': 'zh',
-      'engine': 'direct',
+      'engine': 'chroot',
       'counts': {'turns': 5, 'voice': 0, 'phone': 0, 'share': 0, 'gen': 1, 'plugins': 2},
     });
     expect(
@@ -164,7 +164,7 @@ void main() {
     Map<String, Object?> good() => usagePayload(
       iid: newUsageIid(),
       day: '2026-10-29',
-      record: UsageDayRecord(counts: {UsageCount.turns: 3}, plugins: 1, engine: 'proot'),
+      record: UsageDayRecord(counts: {UsageCount.turns: 3}, plugins: 1, engine: 'chroot'),
       device: const UsageDevice(app: '0.9.9', build: 10301000, sdk: 34, abi: 'arm64-v8a', maker: 'vivo'),
       lang: 'zh',
     );
@@ -178,7 +178,7 @@ void main() {
       for (var i = 0; i < 50; i++) {
         expect(usageProblem(good(), now), isNull);
       }
-      for (final engine in ['direct', 'proot', 'none']) {
+      for (final engine in ['chroot', 'none']) {
         expect(usageProblem(with_('engine', engine), now), isNull);
       }
       for (final abi in usageAbis) {
@@ -210,7 +210,7 @@ void main() {
         'abi': ['arm64', 'mips', ''],
         'maker': ['', ' vivo', '-vivo', 'vivo!', 'x' * 33, '华为'],
         'lang': ['zh_CN', 'Z', 'english', ''],
-        'engine': ['Direct', 'chroot', ''],
+        'engine': ['Direct', 'proot', 'CHROOT', ''],
       };
       for (final MapEntry(:key, value: bad) in cases.entries) {
         for (final v in bad) {

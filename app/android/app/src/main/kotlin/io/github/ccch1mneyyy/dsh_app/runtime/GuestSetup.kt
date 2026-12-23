@@ -31,7 +31,7 @@ object GuestSetup {
         |<!-- dsh-app:managed — 删除这一行后，DSH App 不再覆盖本文件 -->
         |# 运行环境（DSH 手机版）
         |
-        |- 你运行在 Android 手机上的 Ubuntu 24.04 环境里（proot，免 Root）。这里没有可用的沙箱后端（bubblewrap / Landlock 都不可用），`workspace-write` 沙箱模式一定会被拒绝。
+        |- 你运行在 Android 手机上的 Ubuntu 24.04 环境里（chroot，经 Root 进入真实根文件系统，bash/git/python/apt 都原生运行）。这里没有可用的沙箱后端（bubblewrap / Landlock 都不可用），`workspace-write` 沙箱模式一定会被拒绝。
 """ +
         // l10n:keep agent prompt
         """        |- 需要执行 bash 命令时，直接用 `sandbox_permissions: "danger-full-access"` 申请运行，并用一句话写明理由；不要先试沙箱模式。
@@ -51,7 +51,7 @@ object GuestSetup {
         |<!-- dsh-app:managed — Remove this line to prevent DSH App from overwriting this file -->
         |# Runtime environment (DSH mobile app)
         |
-        |- You are running in an Ubuntu 24.04 environment (proot, no root required) on an Android phone. There is no usable sandbox backend here (neither bubblewrap nor Landlock is available), and the `workspace-write` sandbox mode will always be rejected.
+        |- You are running in an Ubuntu 24.04 environment (chroot into the real root filesystem through root; bash/git/python/apt run natively) on an Android phone. There is no usable sandbox backend here (neither bubblewrap nor Landlock is available), and the `workspace-write` sandbox mode will always be rejected.
         |- When you need to run a bash command, request execution directly with `sandbox_permissions: "danger-full-access"` and give a one-sentence reason; do not try sandbox mode first.
         |- The default working directory is `/root/workspace`. {STORAGE_LINE}
         |- node / npm / pnpm, python3 / pip, and git are preinstalled; npm and pnpm use the Chinese mirror registry.npmmirror.com by default. If other tools are missing, you can use `apt-get update && apt-get install -y <package-name>` (requires network access).
@@ -139,13 +139,6 @@ object GuestSetup {
     // l10n:keep guest path
     private const val STORAGE_GRANTED_EN = "The user has authorized access to phone storage: internal phone storage is mounted at `/sdcard` (`/root/手机存储` is a shortcut to it; photos are in `/sdcard/DCIM`, and downloads are in `/sdcard/Download`). Before modifying or deleting user files, explain the change and obtain confirmation; put files produced for the user in `/sdcard/Download/DSH-Go/`."
     private const val STORAGE_UNAVAILABLE_EN = "User files such as phone photos and downloads are not in this environment and cannot be seen here; if access is needed, ask the user to turn on \"Access phone files\" in the App's settings."
-    private const val DIRECT_ENVIRONMENT_FROM_EN = "Ubuntu 24.04 environment (proot, no root required)"
-    private const val DIRECT_ENVIRONMENT_TO_EN = "Ubuntu 24.04 runtime environment (the engine starts directly; bash/git/python/apt tools still run through proot)"
-    private const val CHROOT_ENVIRONMENT_FROM_EN = "Ubuntu 24.04 environment (proot, no root required)"
-    private const val CHROOT_ENVIRONMENT_TO_EN = "Ubuntu 24.04 environment (chroot into the real root filesystem through root; bash/git/python/apt run natively)"
-    private const val CHROOT_ENVIRONMENT_FROM_ZH = "Ubuntu 24.04 环境里（proot，免 Root）"
-    private const val CHROOT_ENVIRONMENT_TO_ZH = "Ubuntu 24.04 环境里（chroot，经 Root 进入真实根文件系统，bash/git/python/apt 都原生运行）"
-    private const val DIRECT_PATH_NOTE_EN = "\n- File tools, session directories, @ references, AGENTS, and skills use the same full absolute path; that path is also visible under the same name in the shell. Legacy `/root` paths remain available to file tools. Shell output is not rewritten; do not remove path prefixes.\n"
 
     /** Where the engine's agent finds that snapshot, inside the guest. */
     private const val DIAGNOSTICS_FILE = "root/.dsh/dsh-app/diagnostics.md"
@@ -173,8 +166,6 @@ object GuestSetup {
         phoneStorage: Boolean,
         phoneControl: Boolean = false,
         visualReplies: Boolean = true,
-        directEngine: Boolean = false,
-        chrootEngine: Boolean = false,
         nativeLocale: String = "zh-CN",
     ) {
         try {
@@ -187,24 +178,7 @@ object GuestSetup {
                 existing?.startsWith(AGENTS_MARKER) != true) return
             val english = nativeLocale == "en"
             val instructions = if (english) AGENTS_MD_EN else AGENTS_MD
-            val environment = if (directEngine) {
-                val directInstructions = if (english) {
-                    instructions.replace(DIRECT_ENVIRONMENT_FROM_EN, DIRECT_ENVIRONMENT_TO_EN)
-                } else {
-                    // l10n:keep agent prompt
-                    instructions.replace("Ubuntu 24.04 环境里（proot，免 Root）", "Ubuntu 24.04 运行环境里（引擎直接启动，bash/git/python/apt 工具仍经 proot）")
-                }
-                val pathNote = if (english) DIRECT_PATH_NOTE_EN else {
-                    // l10n:keep agent prompt
-                    "\n- 文件工具、会话目录、@ 引用、AGENTS 和 skills 使用同一个完整绝对路径；该路径在 shell 内也同名可见。旧的 `/root` 路径仍可用于文件工具。shell 的输出不改写，不要删除路径的前缀。\n"
-                }
-                directInstructions.replace("`/root/workspace`", "`${rootfs.canonicalPath}/root/workspace`") + pathNote
-            } else if (chrootEngine) {
-                // A real chroot keeps guest paths: only the launcher differs from proot.
-                if (english) instructions.replace(CHROOT_ENVIRONMENT_FROM_EN, CHROOT_ENVIRONMENT_TO_EN)
-                else instructions.replace(CHROOT_ENVIRONMENT_FROM_ZH, CHROOT_ENVIRONMENT_TO_ZH)
-            } else instructions
-            val text = environment.replace(
+            val text = instructions.replace(
                 "{STORAGE_LINE}",
                 if (phoneStorage) {
                     if (english) STORAGE_GRANTED_EN else {
@@ -223,8 +197,7 @@ object GuestSetup {
                 if (english) PhoneGuest.AGENTS_SECTION_EN else PhoneGuest.AGENTS_SECTION
             } else "") + (if (english) DIAGNOSTICS_SECTION_EN else DIAGNOSTICS_SECTION).replace(
                 "{PATH}",
-                if (directEngine) "${rootfs.canonicalPath}/root/.dsh/dsh-app/diagnostics.md"
-                else "\$DSH_HOME/dsh-app/diagnostics.md",
+                "\$DSH_HOME/dsh-app/diagnostics.md",
             )
             file.parentFile?.mkdirs()
             // Read shared contents, but publish changes at their guest name.

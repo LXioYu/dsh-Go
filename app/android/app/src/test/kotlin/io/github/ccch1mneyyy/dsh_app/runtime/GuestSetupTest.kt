@@ -127,16 +127,12 @@ class GuestSetupTest {
     @Test fun diagnosticsGuidanceFindsTheManualSiblingWithoutChangingTheMainPath() {
         val root = kotlin.io.path.createTempDirectory("diagnostics-agents").toFile()
         try {
-            for (direct in listOf(false, true)) {
-                GuestSetup.writeAgentsMd(root, phoneStorage = false, directEngine = direct)
-                val text = File(root, "root/.dsh/AGENTS.md").readText()
-                val path = if (direct) "${root.canonicalPath}/root/.dsh/dsh-app/diagnostics.md"
-                    else "\$DSH_HOME/dsh-app/diagnostics.md"
-                assertTrue(text.contains("`$path`"))
-                assertTrue(text.contains("同目录的 `diagnostics-manual.md`"))
-                assertTrue(text.contains("后续自动快照不会覆盖它"))
-                assertTrue(text.contains("清除 App 内存证据不会撤回已发布文件"))
-            }
+            GuestSetup.writeAgentsMd(root, phoneStorage = false)
+            val text = File(root, "root/.dsh/AGENTS.md").readText()
+            assertTrue(text.contains("`\$DSH_HOME/dsh-app/diagnostics.md`"))
+            assertTrue(text.contains("同目录的 `diagnostics-manual.md`"))
+            assertTrue(text.contains("后续自动快照不会覆盖它"))
+            assertTrue(text.contains("清除 App 内存证据不会撤回已发布文件"))
         } finally { root.deleteRecursively() }
     }
 }

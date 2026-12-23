@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the bundled Linux runtime for dsh-app (Ubuntu Base + Node.js + DeepSeek Harness,
-# run through Termux proot) for each Android ABI, entirely on an x86_64 Linux host without
+# run inside the app's chroot launcher) for each Android ABI, entirely on an x86_64 Linux host without
 # executing any foreign-architecture code.
 #
 #   runtime/build-runtime.sh                 # both ABIs (x86_64 first)
@@ -20,7 +20,6 @@
 #     or base-<abi>.tar.xz + engine-<abi>.tar.xz when RUNTIME_LAYERS=1
 #   runtime/out/<abi>/assets/runtime/manifest.json      (versions, hashes, launch template)
 #   runtime/out/<abi>/assets/runtime/licenses/...
-#   runtime/out/<abi>/jniLibs/<abi>/lib{proot,proot-loader,talloc,android-shmem}.so
 #   runtime/out/<abi>/build-report.json                  (ELF audit, pruned files, warnings)
 #   runtime/out/<abi>/debug/<runtimeVersion>/...         (Node/ORT with DWARF; not packaged)
 #   runtime/out/manifest.json                            (index of all built ABIs)
@@ -49,9 +48,6 @@ PNPM_VERSION="${PNPM_VERSION:-11.28.5}"
 # dist.integrity of pnpm-$PNPM_VERSION.tgz, identical on registry.npmjs.org and npmmirror
 PNPM_INTEGRITY="${PNPM_INTEGRITY:-sha512-SEVj0wtMKtJ8tIqpT/KzAtvOvI/2vyiBbCWJiG4UbOf3bzVPO8GkOOb16XaMMCqgpvet2CMpA81M+BQmy8FNng==}"
 UBUNTU_VERSION="${UBUNTU_VERSION:-24.04.5}"
-PROOT_VERSION="5.1.107.105"
-TALLOC_VERSION="2.6.0"
-SHMEM_VERSION="0.7"
 UBUNTU_EXTRA="${UBUNTU_EXTRA:-tzdata ca-certificates git}"   # extra noble debs (+ dependency closure)
 PYTHON_VERSION="${PYTHON_VERSION:-3.12.15}"
 PBS_RELEASE="${PBS_RELEASE:-20261021}"    # astral-sh/python-build-standalone release tag
@@ -64,7 +60,6 @@ SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-1767225600}"  # 2026-01-01T00:00:00Z, fi
 UBUNTU_MIRROR="https://mirrors.tuna.tsinghua.edu.cn/ubuntu-cdimage/ubuntu-base/releases/24.04/release"
 NODE_MIRROR="https://npmmirror.com/mirrors/node"
 NPM_REGISTRY="https://registry.npmmirror.com"
-TERMUX_REPO="https://packages.termux.dev/apt/termux-main"
 UBUNTU_ARCHIVE_AMD64="https://mirrors.tuna.tsinghua.edu.cn/ubuntu"        # InRelease verified with gpgv
 UBUNTU_ARCHIVE_ARM64="https://mirrors.tuna.tsinghua.edu.cn/ubuntu-ports"
 UBUNTU_DEB_FALLBACK="https://launchpad.net/ubuntu/+archive/primary/+files"
@@ -78,16 +73,8 @@ declare -A PIN=(
   [ubuntu-base-24.04.5-base-amd64.tar.gz]=e77b6f10c2590cef872b33ee9f635a0e3fd1f57fb074c0e52b5c7f56147a0c86
   [node-v24.22.3-linux-arm64.tar.xz]=6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c
   [node-v24.22.3-linux-x64.tar.xz]=4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb
-  [proot_5.1.107.105_aarch64.deb]=da329490a50b9708d3be17357013cb3cd1c20b84c1849b51d437cb19ea2b1439
-  [proot_5.1.107.105_x86_64.deb]=34ffe5451db21351365202c4932b0713d668628c34aad4a04046fe2dacc9e388
-  [libtalloc_2.6.0_aarch64.deb]=9e1a28ccd53d96cf3f45ee51275f006f642cada4ee551dc38a1a96d4978d753d
-  [libtalloc_2.6.0_x86_64.deb]=55769ac31bb6ff4ac4ef3df9e12d4d78a48ac788047d3b45581bdcf577c93fff
-  [libandroid-shmem_0.7_aarch64.deb]=0da3a24d558b93c92bcf8d611e0826a99ff96e396b148e6cdf33b47c47c57ff6
-  [libandroid-shmem_0.7_x86_64.deb]=ffa9e4c87467b158b148d0ff92dda796aa038276c2075af3269cdcdb06f25797
   [cpython-3.12.15+20261021-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz]=b4567aa5a11f51b540c4dfd9e082ebf23e554f8ac17b85caa6cea23e83693394
   [cpython-3.12.15+20261021-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz]=6d7521138fd33afddc1ccd08abb007d9a2829e38117c2576f9efdc0ec73ce772
-  # GPL-2.0 source of the proot binary (same archive Termux's build recipe pins); used for COPYING.
-  [proot-v5.1.107.105.zip]=d41ccba799f2998b19f13b89cf1bcc756cdd1f264f8d74f41fbf6bcf77990971
 )
 
 log() { printf '\033[1;34m[runtime %s]\033[0m %s\n' "$(date +%H:%M:%S)" "$*" >&2; }
@@ -170,27 +157,6 @@ node_dist() {  # $1 = node arch (arm64|x64); echoes path
   fi
   fetch "$NODE_MIRROR/v$NODE_VERSION/$name" "$dir/$name" "$pin"
   printf '%s' "$dir/$name"
-}
-
-termux_deb() {  # $1 = package, $2 = version, $3 = termux arch; echoes path
-  local pkg="$1" ver="$2" arch="$3" name="$1_$2_$3.deb"
-  local dest="$CACHE/termux/$name" pin; pin="$(pin_of "$name")"
-  local file
-  if [[ -n "$pin" ]]; then
-    # Debian pool convention: lib* uses four characters, other names use one.
-    local pool="${pkg:0:1}"; [[ "$pkg" != lib* ]] || pool="${pkg:0:4}"
-    file="pool/main/$pool/$pkg/$name"
-  else
-    # Unknown overrides still resolve path + hash from the original Packages index.
-    local idx="$CACHE/termux/Packages-$arch"
-    fetch "$TERMUX_REPO/dists/stable/main/binary-$arch/Packages" "$idx.new" && mv "$idx.new" "$idx"
-    local rec; rec="$(awk -v RS= -v p="$pkg" -v v="$ver" \
-      '$0 ~ "(^|\n)Package: " p "\n" && $0 ~ "\nVersion: " v "\n"' "$idx")"
-    [[ -n "$rec" ]] || die "Termux index no longer has $pkg $ver for $arch (bump the pin in build-runtime.sh)"
-    file="$(sed -n 's/^Filename: //p' <<<"$rec")"; pin="$(sed -n 's/^SHA256: //p' <<<"$rec")"
-  fi
-  fetch "$TERMUX_REPO/$file" "$dest" "$pin"
-  printf '%s' "$dest"
 }
 
 # Extra Ubuntu noble packages (tzdata, ca-certificates, git and their dependency closure).
@@ -379,83 +345,26 @@ PYEOF
 # per-ABI build
 # ---------------------------------------------------------------------------
 build_abi() {
-  local abi="$1" ubuntu_arch node_arch npm_cpu termux_arch elf_name
+  local abi="$1" ubuntu_arch node_arch npm_cpu termux_arch
   case "$abi" in
-    arm64-v8a) ubuntu_arch=arm64; node_arch=arm64; npm_cpu=arm64; termux_arch=aarch64; elf_name="ARM aarch64" ;;
-    x86_64)    ubuntu_arch=amd64; node_arch=x64;   npm_cpu=x64;   termux_arch=x86_64;  elf_name="x86-64" ;;
+    arm64-v8a) ubuntu_arch=arm64; node_arch=arm64; npm_cpu=arm64; termux_arch=aarch64 ;;
+    x86_64)    ubuntu_arch=amd64; node_arch=x64;   npm_cpu=x64;   termux_arch=x86_64 ;;
     *) die "unknown ABI $abi (use arm64-v8a or x86_64)" ;;
   esac
   log "=== $abi ==="
   local work="$WORK/$abi" out="$OUT/$abi"
-  local assets="$out/assets/runtime" jni="$out/jniLibs/$abi"
+  local assets="$out/assets/runtime"
   mkdir -p "$work"
-  rm -rf "$out"; mkdir -p "$assets/licenses" "$jni"
+  rm -rf "$out"; mkdir -p "$assets/licenses" "$work"
 
-  local base node proot_deb talloc_deb shmem_deb proot_src
+  local base node
   base="$(ubuntu_base "$ubuntu_arch")"
   node="$(node_dist "$node_arch")"
   ubuntu_extra_debs "$ubuntu_arch" "$base" > "$work/extra-debs.txt"   # set -e aborts on any failure inside
   local -a extra_debs=(); mapfile -t extra_debs < "$work/extra-debs.txt"
   [[ ${#extra_debs[@]} -gt 0 ]] || die "Ubuntu package resolution produced nothing"
   local python; python="$(python_dist "$termux_arch")"
-  proot_deb="$(termux_deb proot "$PROOT_VERSION" "$termux_arch")"
-  talloc_deb="$(termux_deb libtalloc "$TALLOC_VERSION" "$termux_arch")"
-  shmem_deb="$(termux_deb libandroid-shmem "$SHMEM_VERSION" "$termux_arch")"
-  proot_src="$CACHE/termux/proot-v$PROOT_VERSION.zip"
-  fetch "https://github.com/termux/proot/archive/v$PROOT_VERSION.zip" "$proot_src" "$(pin_of "proot-v$PROOT_VERSION.zip")"
-
-  # -- jniLibs: Termux binaries, renamed lib*.so so the package manager extracts them --
-  local debx="$work/debs"; rm -rf "$debx"
-  local d
-  for d in "$proot_deb" "$talloc_deb" "$shmem_deb"; do "${PY[@]}" deb-extract "$d" "$debx"; done
-  local tprefix="$debx/data/data/com.termux/files/usr"
-  cp "$tprefix/bin/proot"                  "$jni/libproot.so"
-  cp "$tprefix/libexec/proot/loader"       "$jni/libproot-loader.so"
-  cp "$tprefix/lib/libtalloc.so.$TALLOC_VERSION" "$jni/libtalloc.so"
-  cp "$tprefix/lib/libandroid-shmem.so"    "$jni/libandroid-shmem.so"
-  local orig_proot orig_talloc
-  orig_proot="$(sha256 "$jni/libproot.so")"; orig_talloc="$(sha256 "$jni/libtalloc.so")"
-  # APKs can only carry lib*.so, so the DT_NEEDED/SONAME "libtalloc.so.2" becomes "libtalloc.so".
-  "${PY[@]}" patch-dynstr "$jni/libproot.so" libtalloc.so.2 libtalloc.so >&2
-  "${PY[@]}" patch-dynstr "$jni/libtalloc.so" libtalloc.so.2 libtalloc.so >&2
-  chmod 0755 "$jni"/*.so
-  "${PY[@]}" elf-info "$jni"/*.so > "$work/jni-elf.json"
-
-  python3 -I - "$jni" "$work/jni-elf.json" "$work/jnilibs.json" <<PYEOF
-import hashlib, json, os, sys
-jni, elf, out = sys.argv[1:4]
-info = json.load(open(elf))
-src = {
-  "libproot.so": ("proot", "$PROOT_VERSION", "$(basename "$proot_deb")", "usr/bin/proot",
-                  "DT_NEEDED libtalloc.so.2 -> libtalloc.so", "$orig_proot"),
-  "libproot-loader.so": ("proot", "$PROOT_VERSION", "$(basename "$proot_deb")", "usr/libexec/proot/loader", None, None),
-  "libtalloc.so": ("libtalloc", "$TALLOC_VERSION", "$(basename "$talloc_deb")", "usr/lib/libtalloc.so.$TALLOC_VERSION",
-                   "DT_SONAME libtalloc.so.2 -> libtalloc.so", "$orig_talloc"),
-  "libandroid-shmem.so": ("libandroid-shmem", "$SHMEM_VERSION", "$(basename "$shmem_deb")", "usr/lib/libandroid-shmem.so", None, None),
-}
-res = {}
-for name, (pkg, ver, deb, inner, patch, orig) in src.items():
-    path = os.path.join(jni, name)
-    e = info[path]
-    res[name] = {
-        "sha256": hashlib.sha256(open(path, "rb").read()).hexdigest(),
-        "bytes": os.path.getsize(path),
-        "source": "termux-main %s %s (%s:/data/data/com.termux/files/%s)" % (pkg, ver, deb, inner),
-        "patch": patch, "originalSha256": orig,
-        "machine": e["machine"], "type": e["type"], "needed": e.get("needed"),
-        "soname": e.get("soname"), "minLoadAlign": e["minLoadAlign"],
-    }
-json.dump(res, open(out, "w"), indent=2)
-PYEOF
-  # licenses for the native bits
-  python3 -I - "$proot_src" "$assets/licenses/proot-COPYING.txt" <<'PYEOF'
-import sys, zipfile
-z = zipfile.ZipFile(sys.argv[1])
-name = next(n for n in z.namelist() if n.endswith("/COPYING") and n.count("/") == 1)
-open(sys.argv[2], "wb").write(z.read(name))
-PYEOF
-  cp "$debx/data/data/com.termux/files/usr/share/doc/libandroid-shmem/copyright" "$assets/licenses/libandroid-shmem-copyright.txt"
-  sed -n '1,/\*\//p' "$tprefix/include/talloc.h" > "$assets/licenses/libtalloc-notice.txt"
+  echo "{}" > "$work/jnilibs.json"
 
   # -- DSH --
   local prefix="$work/dsh-prefix"
@@ -477,15 +386,14 @@ PYEOF
   inputs_sha="$( {
       echo "$RUNTIME_REVISION $abi $DSH_VERSION $NODE_VERSION $PNPM_VERSION $UBUNTU_VERSION $COMPRESS $XZ_PRESET $XZ_THREADS $PRUNE_DEV_METADATA $SOURCE_DATE_EPOCH $RUNTIME_LAYERS"
       sha256 "$base"; sha256 "$node"; sha256 "$python"; sha256sum "${extra_debs[@]}" | cut -d' ' -f1
-      sha256 "$proot_deb"; sha256 "$talloc_deb"; sha256 "$shmem_deb"
       sha256 "$lockfile"; sha256 "$pnpm_lockfile"; sha256 "$HERE/lib/bridge_dependencies.py"
       # Preserve the reviewed pre-OHOS Android identity; changed Android inputs still invalidate it.
       python3 -I "$HERE/lib/android_recipe.py" --dsh-version "$DSH_VERSION"
     } | sha256sum | cut -c1-12 )"
   local runtime_version="${RUNTIME_REVISION}-dsh${DSH_VERSION}-node${NODE_VERSION}-ubuntu${UBUNTU_VERSION}-${inputs_sha}"
   local runtime_info
-  runtime_info="$(printf '{"runtimeVersion":"%s","abi":"%s","dshVersion":"%s","nodeVersion":"%s","pnpmVersion":"%s","ubuntuVersion":"%s","prootVersion":"%s","dshPatches":%s,"dshGoBridge":"%s"}' \
-    "$runtime_version" "$abi" "$DSH_VERSION" "$NODE_VERSION" "$PNPM_VERSION" "$UBUNTU_VERSION" "$PROOT_VERSION" \
+  runtime_info="$(printf '{"runtimeVersion":"%s","abi":"%s","dshVersion":"%s","nodeVersion":"%s","pnpmVersion":"%s","ubuntuVersion":"%s","dshPatches":%s,"dshGoBridge":"%s"}' \
+    "$runtime_version" "$abi" "$DSH_VERSION" "$NODE_VERSION" "$PNPM_VERSION" "$UBUNTU_VERSION" \
     "$(cat "$work/dsh-patches.json")" "$bridge_version")"
 
   # -- rootfs archive --
@@ -503,18 +411,15 @@ PYEOF
     "${extra_debs[@]/#/--deb=}" --python "$python" --bridge "$bridge"
 
   local versions
-  versions="$(printf '{"runtimeVersion":"%s","dshVersion":"%s","nodeVersion":"%s","pnpmVersion":"%s","ubuntuVersion":"%s","prootVersion":"%s","tallocVersion":"%s","androidShmemVersion":"%s","dshPatches":%s,"dshGoBridge":"%s","build":{"inputsSha256_12":"%s","ubuntuBaseSha256":"%s","nodeSha256":"%s","dshLockSha256":"%s","pnpmIntegrity":"%s","sourceDateEpoch":%s}}' \
-    "$runtime_version" "$DSH_VERSION" "$NODE_VERSION" "$PNPM_VERSION" "$UBUNTU_VERSION" "$PROOT_VERSION" "$TALLOC_VERSION" "$SHMEM_VERSION" \
+  versions="$(printf '{"runtimeVersion":"%s","dshVersion":"%s","nodeVersion":"%s","pnpmVersion":"%s","ubuntuVersion":"%s","dshPatches":%s,"dshGoBridge":"%s","build":{"inputsSha256_12":"%s","ubuntuBaseSha256":"%s","nodeSha256":"%s","dshLockSha256":"%s","pnpmIntegrity":"%s","sourceDateEpoch":%s}}' \
+    "$runtime_version" "$DSH_VERSION" "$NODE_VERSION" "$PNPM_VERSION" "$UBUNTU_VERSION" \
     "$(cat "$work/dsh-patches.json")" "$bridge_version" \
     "$inputs_sha" "$(sha256 "$base")" "$(sha256 "$node")" "$(sha256 "$lockfile")" "$PNPM_INTEGRITY" "$SOURCE_DATE_EPOCH")"
   "${PY[@]}" manifest --abi "$abi" --report "$out/build-report.json" --jnilibs "$work/jnilibs.json" \
     --versions "$versions" --out "$assets/manifest.json" >&2
 
-  # -- verification: every jniLib and every ELF in the rootfs must match the ABI --
-  local f bad=0
-  for f in "$jni"/*.so; do
-    file -b "$f" | grep -q "$elf_name" || { log "ABI mismatch: $f: $(file -b "$f")"; bad=1; }
-  done
+  # -- verification: every ELF in the rootfs must match the ABI --
+  local bad=0
   python3 -I - "$out/build-report.json" "$abi" <<'PYEOF' || bad=1
 import json, sys
 r = json.load(open(sys.argv[1])); want = {"arm64-v8a": "aarch64", "x86_64": "x86-64"}[sys.argv[2]]
@@ -538,7 +443,7 @@ for abi in ("x86_64", "arm64-v8a"):
     m = json.load(open(p))
     index["abis"][abi] = {k: m.get(k) for k in (  # .get: another ABI may still hold an older build
         "runtimeVersion", "rootfs", "rootfsSha256", "rootfsBytes", "uncompressedBytes", "entries",
-        "dshVersion", "nodeVersion", "pnpmVersion", "ubuntuVersion", "prootVersion")}
+        "dshVersion", "nodeVersion", "pnpmVersion", "ubuntuVersion")}
     if m.get("schema", 1) == 2:
         index["schema"] = 2
         for key in ("rootfs", "rootfsSha256"):

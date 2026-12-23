@@ -22203,13 +22203,6 @@ class L10nRu extends L10n {
   String get phoneFailureLaunchHint => 'Проверьте журнал или подключитесь к удалённому хосту, чтобы продолжить';
 
   @override
-  String get phoneFailureTawcHint =>
-      'PRoot не смог запустить локальный движок. Попробуйте запуск через tawcroot — среда выполнения и данные сохранятся.';
-
-  @override
-  String get phoneFailureRetryWithTawcroot => 'Запустить с tawcroot';
-
-  @override
   String get phoneFailureNoSpaceHint => 'Освободите немного места и попробуйте снова';
 
   @override
@@ -22715,57 +22708,7 @@ class L10nRu extends L10n {
   String get phoneDeveloperOptions => 'Для разработчиков';
 
   @override
-  String get phoneDirectEngine => 'Прямой запуск локального движка';
-
-  @override
-  String get phoneDirectHint =>
-      'Экспериментальная функция, выключена по умолчанию; применится при следующем запуске.\n\nНекоторые устройства (например, на Android 16) блокируют прямой запуск — тогда автоматически используется совместимый запуск, данные не пострадают.';
-
-  @override
-  String get phoneDirectFailedHint =>
-      'Прямой запуск не удался — используется совместимый запуск. Остановите движок и включите снова, чтобы повторить.';
-
-  @override
-  String get phoneDirectCompatibleHint =>
-      'В этот раз сработал совместимый запуск (причина указана выше). Настройка сохранена для следующего старта.';
-
-  @override
-  String get phoneDirectStopFirst => 'Сначала остановите локальный движок, чтобы сменить способ запуска.';
-
-  @override
-  String get phoneDirectSafeHint =>
-      'В безопасном режиме используется совместимый запуск; выбор применится после возврата в обычный режим.';
-
-  @override
-  String get phoneDirectNeedsRuntime => 'Для этой опции нужна среда выполнения с поддержкой прямого запуска.';
-
-  @override
-  String get phoneDirectChangeFailed =>
-      'Не удалось сменить способ запуска — остановите локальный движок и попробуйте снова.';
-
-  @override
-  String get phoneTawcEngine => 'Ускоренный запуск tawcroot';
-
-  @override
-  String get phoneTawcHint =>
-      'Включён по умолчанию, применится при следующем старте (несовместим с «Прямым запуском»). Ускоряет запуск примерно в 3 раза, а также установку пакетов и apt; при сбое автоматически откатывается к совместимому запуску.\n\nПервый запуск после отключения преобразует жёсткие ссылки обратно в обычные файлы, поэтому займёт чуть больше времени.';
-
-  @override
-  String get phoneTawcFailedHint =>
-      'Запуск через tawcroot не удался — используется совместимый запуск. Остановите движок и включите снова, чтобы повторить.';
-
-  @override
-  String get phoneTawcUnavailable => 'Эта сборка не содержит tawcroot или версия Android ниже 10';
-
-  @override
-  String get phoneLaunchTawcroot => 'tawcroot';
-
-  @override
-  String get phoneTawcLaunchFailed => 'Не удалось запустить tawcroot';
-
-  @override
-  String get phoneTawcUnsupported =>
-      'Текущие параметры запуска пока не поддерживаются tawcroot — используется совместимый запуск';
+  String get phoneDirectSafeHint => 'Безопасный режим тоже запускается через chroot.';
 
   @override
   String get phoneActualLaunchMode => 'Текущий способ запуска';
@@ -22777,31 +22720,10 @@ class L10nRu extends L10n {
   String get phoneLastLaunchSelection => 'Прошлый запуск';
 
   @override
-  String get phoneDirectRejectedReason => 'Причина отката';
+  String get phoneDirectRejectedReason => 'Причина отката запуска';
 
   @override
   String get phoneLaunchFailureReason => 'Последний сбой запуска';
-
-  @override
-  String get phoneReturnCompatible => 'Переключить на совместимый запуск';
-
-  @override
-  String get phoneLaunchDirect => 'Прямой запуск';
-
-  @override
-  String get phoneLaunchCompatible => 'Совместимый запуск';
-
-  @override
-  String get phoneDirectIncompatibleFiles => 'Файлы плагинов ещё не упорядочены — используется совместимый запуск';
-
-  @override
-  String get phoneDirectNotEnoughSpace => 'Недостаточно места — используется совместимый запуск';
-
-  @override
-  String get phoneDirectMigrationFailed => 'Упорядочивание файлов не завершено — используется совместимый запуск';
-
-  @override
-  String get phoneDirectLaunchFailed => 'Прямой запуск не удался';
 
   @override
   String get phoneLaunchStartFailed => 'Запуск не завершился';
@@ -23284,15 +23206,11 @@ class L10nRu extends L10n {
 
   @override
   String get phoneChrootHint =>
-      'По умолчанию выключено; применяется при следующем запуске и взаимоисключающе с прямым запуском и tawcroot.\n\nТребуется телефон с root (Magisk / KernelSU / APatch) и выдача приложению root-доступа по запросу. При сбое автоматически используется совместимый запуск, данные не пострадают.';
+      'Это приложение запускает локальный движок только через chroot.\n\nТребуется телефон с root (Magisk / KernelSU / APatch) и выдача приложению root-доступа по запросу. Без этого или если на устройстве нет нужных инструментов движок не запустится; данные не пострадают.';
 
   @override
   String get phoneChrootUnavailable =>
       'На этом устройстве запуск через chroot недоступен (нужен root и системные unshare / mount / chroot).';
-
-  @override
-  String get phoneChrootFailedHint =>
-      'Запуск через chroot не удался, используется совместимый запуск. Остановите движок и включите снова, чтобы повторить попытку.';
 
   @override
   String get phoneLaunchChroot => 'Запуск через chroot';
@@ -23301,8 +23219,7 @@ class L10nRu extends L10n {
   String get phoneChrootLaunchFailed => 'chroot не удалось запустить';
 
   @override
-  String get phoneChrootUnsupported =>
-      'Эти параметры запуска пока не поддерживаются в chroot — используем совместимый запуск';
+  String get phoneChrootUnsupported => 'Эти параметры запуска не поддерживаются в chroot — движок не запустится';
 
   @override
   String get phoneTaskResultReady => 'Задача выполнена · Посмотреть результат';

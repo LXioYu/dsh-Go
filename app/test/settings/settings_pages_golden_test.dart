@@ -95,7 +95,7 @@ void main() {
 }
 
 /// [runningStatus] as the native side reports a running engine: the process
-/// it observes, launched compatibly.
+/// it observes, launched through chroot.
 const _runningCompatible = RuntimeStatus(
   phase: RuntimePhase.running,
   abi: 'arm64-v8a',
@@ -105,7 +105,7 @@ const _runningCompatible = RuntimeStatus(
   nodeVersion: '24.22.1',
   baseUrl: 'http://127.0.0.1:3080',
   token: 'golden-token',
-  currentExecutionMode: 'proot',
-  launchSelectedMode: 'proot',
+  currentExecutionMode: 'chroot',
+  launchSelectedMode: 'chroot',
   launchSpawned: true,
 );

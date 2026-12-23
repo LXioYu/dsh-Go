@@ -328,26 +328,6 @@ test('outside target manifests and dangling or cyclic links stay on original fs'
   } finally { stop(); }
 });
 
-test('automatic preload maps read-only roots from the actual Direct paths adapter', (context) => {
-  const t = tree(context); const file = path.join(t.base, 'direct-probe.mjs');
-  fs.writeFileSync(file, `import fs from 'node:fs';
-import { createPaths } from ${JSON.stringify(new URL('../direct/paths.mjs', import.meta.url).href)};
-const root = ${JSON.stringify(t.base)};
-globalThis[Symbol.for('dsh.go.direct')] = Object.freeze(createPaths(root, []));
-let stats = 0; const lstat = fs.lstatSync; fs.lstatSync = (...args) => { stats++; return lstat(...args); };
-await import(${JSON.stringify(new URL('../boot/boot-cache.mjs', import.meta.url).href)});
-const q = ${JSON.stringify(t.nm + '/dep/package.json')};
-const value = fs.realpathSync.native(q); const first = stats;
-fs.realpathSync.native(q); fs.existsSync(q);
-console.log(JSON.stringify({ value, first, final: stats }));
-console.log('dsh web: http://127.0.0.1:1/?token=test');
-`);
-  const result = spawnSync(process.execPath, [file, 'web'], { encoding: 'utf8', env: { ...process.env, DSH_GO_BOOT_CACHE: '1' } });
-  assert.equal(result.status, 0, result.stderr); const data = JSON.parse(result.stdout.split('\n')[0]);
-  assert.equal(data.value, t.nm + '/dep/package.json'); assert.ok(data.first > 0); assert.equal(data.final, data.first);
-});
-
-
 test('dot segments hidden in link targets preserve JS and native results with suffixes', (context) => {
   const t = tree(context);
   fs.mkdirSync(t.dsh + '/store/deep', { recursive: true });

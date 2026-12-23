@@ -53,38 +53,22 @@ readProfileManifest('dsh', resolveProfileDir(name));
 writeFileSync(new URL('./observed.json', import.meta.url), JSON.stringify(process.argv.slice(2)));
 console.log('profile ready');
 `);
-  let command;
-  if (mode !== 'direct') {
-    const shim = files['usr/local/bin/dsh']
-      .replaceAll('/opt/node/bin/node', process.execPath)
-      .replaceAll('/opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js', probe)
-      .replaceAll('--import=/opt/', `--import=${root}/opt/`);
-    const path = join(root, 'shim');
-    await writeFile(path, shim);
-    const args = mode === 'safe'
-      ? ['--profile', 'dsh-app-safe', '--from-default-profile', 'web', '--patch', '/safe.patch.yml', '--no-open']
-      : ['web'];
-    command = ['/bin/sh', [path, ...args]];
-  } else {
-    const dir = join(root, 'opt/dsh-app/direct');
-    await mkdir(dir, { recursive: true });
-    await mkdir(join(root, 'tmp'));
-    // Declare only the exact read-only package prefix as a mounted execution
-    // path. The real Direct resolver/identity hooks remain installed.
-    await writeFile(join(dir, 'config.json'), JSON.stringify({
-      schema: 2, rootfs: root, bin: dir, node: process.execPath,
-      hostShell: '/bin/sh', mounts: [{ host: prefix, guest: prefix }],
-    }));
-    await writeFile(join(root, 'opt/dsh-go/direct/native-addons.json'), JSON.stringify({ schema: 1, files: {} }));
-    command = [process.execPath, [`--import=${root}/opt/dsh-go/direct/preload.mjs`, probe, 'web']];
-  }
+  const shim = files['usr/local/bin/dsh']
+    .replaceAll('/opt/node/bin/node', process.execPath)
+    .replaceAll('/opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js', probe)
+    .replaceAll('--import=/opt/', `--import=${root}/opt/`);
+  const path = join(root, 'shim');
+  await writeFile(path, shim);
+  const args = mode === 'safe'
+    ? ['--profile', 'dsh-app-safe', '--from-default-profile', 'web', '--patch', '/safe.patch.yml', '--no-open']
+    : ['web'];
+  const command = ['/bin/sh', [path, ...args]];
   return {
     root,
     manifestPath,
     start(cache = '1') {
       return spawnSync(...command, { encoding: 'utf8', timeout: 15000, env: {
         ...process.env, DSH_HOME: home, DSH_GO_BOOT_CACHE: cache,
-        DSH_GO_DIRECT_MAIN: mode === 'direct' ? '1' : '0',
       } });
     },
     read: async () => JSON.parse(await readFile(manifestPath, 'utf8')),
@@ -126,7 +110,7 @@ test('safe startup keeps the official reset, then adds the bundle in the isolate
   assert.equal(await readFile(original, 'utf8'), originalBytes);
 });
 
-for (const mode of ['shim', 'direct']) {
+for (const mode of ['shim']) {
   test(`${mode}: an old profile gains the bundle once, including with the cache disabled`, async t => {
     const old = { name: 'old-web', dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'] } } };
     const f = await fixture(t, mode, old);

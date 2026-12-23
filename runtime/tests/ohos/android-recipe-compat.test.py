@@ -53,7 +53,6 @@ def run_recipe(runtime, fixtures, abi, stream=False, revision='r14', engine=None
         'UBUNTU_VERSION=24.04.5; COMPRESS=xz; XZ_PRESET=6; XZ_THREADS=0; PRUNE_DEV_METADATA=1',
         'SOURCE_DATE_EPOCH=1767225600; RUNTIME_LAYERS=1',
         'base="$work/base"; node="$work/node"; python="$work/python"',
-        'proot_deb="$work/proot"; talloc_deb="$work/talloc"; shmem_deb="$work/shmem"',
         'extra_debs=("$work/extra1" "$work/extra2")',
         'lockfile="$HERE/locks/dsh-$DSH_VERSION/package-lock.json"',
         'pnpm_lockfile="$HERE/locks/pnpm-$PNPM_VERSION/package-lock.json"',
@@ -85,7 +84,7 @@ def main():
         root = Path(temporary)
         runtime = root / 'runtime'
         runtime.mkdir()
-        for name in ('build-runtime.sh', 'lib', 'patches', 'bridge', 'boot', 'direct',
+        for name in ('build-runtime.sh', 'lib', 'patches', 'bridge', 'boot',
                      'locks', 'session-deletion'):
             source = args.runtime / name
             if source.is_dir():
@@ -95,7 +94,7 @@ def main():
                 shutil.copy2(source, runtime / name)
         fixtures = root / 'fixtures'
         fixtures.mkdir()
-        for name in ('base', 'node', 'python', 'proot', 'talloc', 'shmem', 'extra1', 'extra2'):
+        for name in ('base', 'node', 'python', 'talloc', 'shmem', 'extra1', 'extra2'):
             (fixtures / name).write_bytes(('identical external fixture ' + name + '\n').encode())
         references = {}
         for abi in ('x86_64', 'arm64-v8a'):
@@ -173,7 +172,7 @@ def main():
             check('android-selected-set-changes', same=False)
         for name in ('patches/fs-create-exclusive.diff', 'build-runtime.sh', 'lib/rtbuild.py',
                      'lib/android_recipe.py', 'session-deletion/core.mjs', 'session-deletion/generate.py',
-                     'bridge/dsh-go-bridge/package.json', 'boot/boot-cache.mjs', 'direct/paths.mjs',
+                     'bridge/dsh-go-bridge/package.json', 'boot/boot-cache.mjs',
                      'locks/dsh-0.2.2-rc.1/package-lock.json', 'locks/pnpm-11.28.5/package-lock.json'):
             path = runtime / name
             suffix = b'\n# digest sensitivity fixture\n' if name.endswith(('.py', '.sh')) else b'\n'

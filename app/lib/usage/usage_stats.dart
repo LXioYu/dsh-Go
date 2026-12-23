@@ -79,7 +79,7 @@ final usageResumesProvider = Provider<VoidCallback Function(VoidCallback onResum
 bool phoneTaskStarted(PhoneTaskStatus before, PhoneTaskStatus now) =>
     now.active && (!before.active || (now.id != null && now.id != before.id));
 
-/// The on-device engine's launch while it runs (`direct`, `proot`).
+/// The on-device engine's launch while it runs (`chroot`).
 String? _engineMode(LocalRuntimeState s) =>
     s.status.phase == RuntimePhase.running ? s.status.currentExecutionMode : null;
 
@@ -200,11 +200,7 @@ class UsageStatsController extends Notifier<UsageStatsState> {
           RuntimePhase.stopping => UsageOutcome.cancelled,
           _ => UsageOutcome.unknown,
         },
-        actual: switch (next.currentExecutionMode ?? previous?.currentExecutionMode) {
-          'direct' => UsageOperation.runtimeDirect,
-          'proot' => UsageOperation.runtimeProot,
-          _ => UsageOperation.runtimeOther,
-        },
+        actual: UsageOperation.runtimeOther,
       );
       launch = null;
     });

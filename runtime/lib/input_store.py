@@ -124,11 +124,6 @@ def inventory(repo, npm_locks=None, all_locks=False):
         name = "cpython-" + values["PYTHON_VERSION"] + "+" + values["PBS_RELEASE"] + "-" + termux + "-unknown-linux-gnu-install_only_stripped.tar.gz"
         pinned(name, [values[key] + "/" + values["PBS_RELEASE"] + "/" + name
                       for key in ("PBS_MIRROR", "PBS_OFFICIAL")], abi, "python")
-        for package, version_key, pool in (("proot", "PROOT_VERSION", "p"),
-                                           ("libtalloc", "TALLOC_VERSION", "libt"),
-                                           ("libandroid-shmem", "SHMEM_VERSION", "liba")):
-            name = package + "_" + values[version_key] + "_" + termux + ".deb"
-            pinned(name, [values["TERMUX_REPO"] + "/pool/main/" + pool + "/" + package + "/" + name], abi, "termux_jni")
         lock = repo / ("runtime/locks/ubuntu-noble-" + ubuntu + ".json")
         mirror = values["UBUNTU_ARCHIVE_" + ("AMD64" if ubuntu == "amd64" else "ARM64")]
         for index, package in enumerate(json.loads(lock.read_text(encoding="utf-8"))["packages"]):
@@ -141,9 +136,6 @@ def inventory(repo, npm_locks=None, all_locks=False):
                 "source": lock_label(lock, repo) + ":packages[" + str(index) + "]",
                 "license": None, "license_note": "inspect archive copyright and corresponding source before redistribution",
             }, package["size"])
-    name = "proot-v" + values["PROOT_VERSION"] + ".zip"
-    pinned(name, ["https://github.com/termux/proot/archive/v" + values["PROOT_VERSION"] + ".zip"],
-           "both", "proot_source_for_COPYING")
     uncovered = sorted(set(pins) - used_pins)
     if uncovered:
         raise InputError("unsupported/uncovered PIN entries: " + ", ".join(uncovered))

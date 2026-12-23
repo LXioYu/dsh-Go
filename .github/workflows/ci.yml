@@ -48,7 +48,6 @@ jobs:
       app: ${{ steps.scope.outputs.all == 'true' || steps.filter.outputs.app == 'true' }}
       app_tests: ${{ (steps.scope.outputs.all == 'true' || steps.filter.outputs.app == 'true') && !startsWith(github.head_ref, 'pro/') }}
       android: ${{ (steps.scope.outputs.all == 'true' || steps.filter.outputs.android == 'true') && !startsWith(github.head_ref, 'pro/') }}
-      startup_policy: ${{ (steps.scope.outputs.all == 'true' || steps.filter.outputs.startup_policy == 'true') && !startsWith(github.head_ref, 'pro/') }}
       packages: ${{ (steps.scope.outputs.all == 'true' || steps.filter.outputs.packages == 'true') && !startsWith(github.head_ref, 'pro/') }}
       # The packages whose tests a pull request runs; a push (or an empty file list) runs all four.
       dart_packages: ${{ steps.scope.outputs.all == 'true' && 'dsh_client dsh_remote dsh_tavern dartssh2' || format('{0} {1} {2} {3}', steps.filter.outputs.pkg_client == 'true' && 'dsh_client' || '', steps.filter.outputs.pkg_remote == 'true' && 'dsh_remote' || '', steps.filter.outputs.pkg_tavern == 'true' && 'dsh_tavern' || '', steps.filter.outputs.pkg_ssh == 'true' && 'dartssh2' || '') }}
@@ -64,8 +63,7 @@ jobs:
           filters: |
             any: '**'
             ci: &ci .github/workflows/ci.yml
-            app: [*ci, 'app/**', 'tooling/companion/**', 'packages/**', 'runtime/agent-host/**', 'sdk/plugin-kit/**', 'runtime/tests/direct/**', 'site/share/**', 'docs/guide/**', 'THIRD_PARTY_NOTICES.md', 'tooling/fixtures/diagnostic-redaction.json']
-            startup_policy: [*ci, 'app/android/**', 'runtime/tests/direct/**', '**/.gitattributes']
+            app: [*ci, 'app/**', 'tooling/companion/**', 'packages/**', 'runtime/agent-host/**', 'sdk/plugin-kit/**', 'site/share/**', 'docs/guide/**', 'THIRD_PARTY_NOTICES.md', 'tooling/fixtures/diagnostic-redaction.json']
             # The JVM tests read only the Android project; the plugins come from the pubspec.
             android: [*ci, 'app/android/**', 'app/pubspec.*', 'tooling/phone_compare.py']
             packages: [*ci, 'packages/**', 'services/share-worker/scripts/fish-mail-e2e.dart', 'services/share-worker/test/fish-mail-e2e.mjs', 'services/share-worker/test/fish-mail-cleanup.test.ts', 'services/share-worker/package.json', 'services/share-worker/package-lock.json']
@@ -717,26 +715,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Two minutes that need kotlinc and a JVM but nothing of Flutter or Gradle: on a runner of
-  # its own they come off the Android job, the longest one left.
-  startup-policy:
-    name: Android startup policy
-    needs: changes
-    if: needs.changes.outputs.startup_policy == 'true'
-    runs-on: ubuntu-24.04  # needs kotlinc, which the local runner does not have
-    timeout-minutes: 10
-    steps:
-      - *checkout
-      - *java
-      - name: Runtime process cleanup and startup policy
-        run: python3 runtime/tests/direct/startup-policy.py --output "$RUNNER_TEMP/startup-policy"
-
   ci-ok:
     name: CI OK
     # Skipped together with the rest on a draft; otherwise it fails on the
     # skipped dependencies below.
     if: always() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
-    needs: [changes, checks, analyze, flutter, dart, runtime, android, startup-policy, ios-runtime]
+    needs: [changes, checks, analyze, flutter, dart, runtime, android, ios-runtime]
     runs-on: ${{ vars.CI_RUNNER && 'dsh-go-light' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:

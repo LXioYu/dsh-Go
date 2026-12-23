@@ -215,14 +215,6 @@ if ((beta)); then
     "$beta_file" >"$beta_json")
 fi
 
-# libtawcroot.so for the tawcroot launch method (the default where available), from the pinned tawc commit.
-# Release builds must carry it; other builds go on without it (the option shows unavailable).
-if ! python3 -I "$ROOT/runtime/tawcroot/build.py"; then
-  [[ $mode == release ]] && die "tawcroot: libtawcroot.so did not build"
-  rm -rf "$ROOT/runtime/out-tawcroot" # never package an older build's library
-  echo "build-apk: building without libtawcroot.so; the tawcroot launch option will be unavailable" >&2
-fi
-
 # libdsh-pty.so for interactive root PTY sessions (unlocked only by a host-root plugin).
 # Release builds must carry it; other builds go on without it (PTY reports ptyHelperNotBundled).
 if ! python3 -I "$ROOT/runtime/root-pty/build.py"; then

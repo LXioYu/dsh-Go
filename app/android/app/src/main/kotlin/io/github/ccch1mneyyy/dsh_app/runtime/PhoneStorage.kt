@@ -38,7 +38,7 @@ object PhoneStorage {
         "hostPath" to hostRoot(),
     )
 
-    /** proot `-b` values: the phone's storage at /sdcard, plus /storage for absolute paths apps share. */
+    /** chroot storage binds: the phone's storage at /sdcard, plus /storage for absolute paths apps share. */
     fun binds(): List<String> {
         // Skip the mount rather than fail the launch when the path isn't readable.
         if (!java.io.File(hostRoot()).canRead()) return emptyList()

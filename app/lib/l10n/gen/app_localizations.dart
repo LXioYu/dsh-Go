@@ -37859,18 +37859,6 @@ abstract class L10n {
   /// **'查看日志了解原因，或连接远程主机继续使用'**
   String get phoneFailureLaunchHint;
 
-  /// No description provided for @phoneFailureTawcHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'PRoot 启动本机引擎失败，可改用 tawcroot 启动，原有运行环境和数据不受影响。'**
-  String get phoneFailureTawcHint;
-
-  /// No description provided for @phoneFailureRetryWithTawcroot.
-  ///
-  /// In zh, this message translates to:
-  /// **'用 tawcroot 启动'**
-  String get phoneFailureRetryWithTawcroot;
-
   /// No description provided for @phoneFailureNoSpaceHint.
   ///
   /// In zh, this message translates to:
@@ -38609,95 +38597,11 @@ abstract class L10n {
   /// **'开发者选项'**
   String get phoneDeveloperOptions;
 
-  /// No description provided for @phoneDirectEngine.
-  ///
-  /// In zh, this message translates to:
-  /// **'直接启动本机引擎'**
-  String get phoneDirectEngine;
-
-  /// No description provided for @phoneDirectHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'实验功能，默认关闭，下次启动生效。\n\n部分机型（如 Android 16）会拦截直接启动，届时自动回退兼容启动，数据不受影响。'**
-  String get phoneDirectHint;
-
-  /// No description provided for @phoneDirectFailedHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'直接启动未成功，已自动切回兼容启动。停掉引擎后可重新打开再试。'**
-  String get phoneDirectFailedHint;
-
-  /// No description provided for @phoneDirectCompatibleHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'本次已回退兼容启动（原因见上）；选项保留，下次启动再试。'**
-  String get phoneDirectCompatibleHint;
-
-  /// No description provided for @phoneDirectStopFirst.
-  ///
-  /// In zh, this message translates to:
-  /// **'请先停止本机引擎，再切换启动方式。'**
-  String get phoneDirectStopFirst;
-
   /// No description provided for @phoneDirectSafeHint.
   ///
   /// In zh, this message translates to:
-  /// **'安全模式使用兼容启动；恢复正常模式后应用此选项。'**
+  /// **'安全模式同样通过 chroot 启动。'**
   String get phoneDirectSafeHint;
-
-  /// No description provided for @phoneDirectNeedsRuntime.
-  ///
-  /// In zh, this message translates to:
-  /// **'此选项需要支持直接启动的运行环境。'**
-  String get phoneDirectNeedsRuntime;
-
-  /// No description provided for @phoneDirectChangeFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'未能切换启动方式，请停止本机引擎后重试。'**
-  String get phoneDirectChangeFailed;
-
-  /// No description provided for @phoneTawcEngine.
-  ///
-  /// In zh, this message translates to:
-  /// **'tawcroot 加速启动'**
-  String get phoneTawcEngine;
-
-  /// No description provided for @phoneTawcHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'默认开启，下次启动生效，与「直接启动」二选一。启动提速约 3 倍，装包和 apt 也更快；失败会自动回退兼容启动。\n\n关闭后的首次启动需把硬链接整理回普通文件，耗时略长。'**
-  String get phoneTawcHint;
-
-  /// No description provided for @phoneTawcFailedHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'tawcroot 启动失败，已切回兼容启动。停掉引擎后可重新开启再试。'**
-  String get phoneTawcFailedHint;
-
-  /// No description provided for @phoneTawcUnavailable.
-  ///
-  /// In zh, this message translates to:
-  /// **'当前安装包不含 tawcroot，或系统低于 Android 10'**
-  String get phoneTawcUnavailable;
-
-  /// No description provided for @phoneLaunchTawcroot.
-  ///
-  /// In zh, this message translates to:
-  /// **'tawcroot'**
-  String get phoneLaunchTawcroot;
-
-  /// No description provided for @phoneTawcLaunchFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'tawcroot 未启动成功'**
-  String get phoneTawcLaunchFailed;
-
-  /// No description provided for @phoneTawcUnsupported.
-  ///
-  /// In zh, this message translates to:
-  /// **'这次的启动参数 tawcroot 还不支持，暂用兼容启动'**
-  String get phoneTawcUnsupported;
 
   /// No description provided for @phoneActualLaunchMode.
   ///
@@ -38720,7 +38624,7 @@ abstract class L10n {
   /// No description provided for @phoneDirectRejectedReason.
   ///
   /// In zh, this message translates to:
-  /// **'兼容启动原因'**
+  /// **'启动回退原因'**
   String get phoneDirectRejectedReason;
 
   /// No description provided for @phoneLaunchFailureReason.
@@ -38728,48 +38632,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'上次启动失败'**
   String get phoneLaunchFailureReason;
-
-  /// No description provided for @phoneReturnCompatible.
-  ///
-  /// In zh, this message translates to:
-  /// **'切回兼容启动'**
-  String get phoneReturnCompatible;
-
-  /// No description provided for @phoneLaunchDirect.
-  ///
-  /// In zh, this message translates to:
-  /// **'直接启动'**
-  String get phoneLaunchDirect;
-
-  /// No description provided for @phoneLaunchCompatible.
-  ///
-  /// In zh, this message translates to:
-  /// **'兼容启动'**
-  String get phoneLaunchCompatible;
-
-  /// No description provided for @phoneDirectIncompatibleFiles.
-  ///
-  /// In zh, this message translates to:
-  /// **'插件文件待整理，暂用兼容启动'**
-  String get phoneDirectIncompatibleFiles;
-
-  /// No description provided for @phoneDirectNotEnoughSpace.
-  ///
-  /// In zh, this message translates to:
-  /// **'空间不足，暂用兼容启动'**
-  String get phoneDirectNotEnoughSpace;
-
-  /// No description provided for @phoneDirectMigrationFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'文件整理未完成，暂用兼容启动'**
-  String get phoneDirectMigrationFailed;
-
-  /// No description provided for @phoneDirectLaunchFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'直接启动未成功'**
-  String get phoneDirectLaunchFailed;
 
   /// No description provided for @phoneLaunchStartFailed.
   ///
@@ -39410,7 +39272,7 @@ abstract class L10n {
   /// No description provided for @phoneChrootHint.
   ///
   /// In zh, this message translates to:
-  /// **'默认关闭，下次启动生效，与「直接启动」「tawcroot」三选一。\n\n需要手机已 Root（Magisk / KernelSU / APatch），并按系统提示授予本应用 root 权限。失败会自动回退兼容启动，数据不受影响。'**
+  /// **'本应用只能通过 chroot 启动本机引擎。\n\n需要手机已 Root（Magisk / KernelSU / APatch），并按系统提示授予本应用 root 权限。未授权或设备不支持时无法启动，数据不受影响。'**
   String get phoneChrootHint;
 
   /// No description provided for @phoneChrootUnavailable.
@@ -39418,12 +39280,6 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'当前设备无法使用 chroot 启动（需要授权 root，且系统自带 unshare / mount / chroot）'**
   String get phoneChrootUnavailable;
-
-  /// No description provided for @phoneChrootFailedHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'chroot 启动失败，已切回兼容启动。停掉引擎后可重新开启再试。'**
-  String get phoneChrootFailedHint;
 
   /// No description provided for @phoneLaunchChroot.
   ///
@@ -39440,7 +39296,7 @@ abstract class L10n {
   /// No description provided for @phoneChrootUnsupported.
   ///
   /// In zh, this message translates to:
-  /// **'这次的启动参数 chroot 还不支持，暂用兼容启动'**
+  /// **'这次的启动参数 chroot 还不支持，无法启动'**
   String get phoneChrootUnsupported;
 
   /// No description provided for @phoneTaskResultReady.

@@ -21396,13 +21396,6 @@ class L10nEn extends L10n {
   String get phoneFailureLaunchHint => 'Check the logs, or connect to a remote host to continue';
 
   @override
-  String get phoneFailureTawcHint =>
-      'PRoot couldn’t start the local engine. Try launching with tawcroot—your existing runtime and data stay intact.';
-
-  @override
-  String get phoneFailureRetryWithTawcroot => 'Start with tawcroot';
-
-  @override
   String get phoneFailureNoSpaceHint => 'Free up some space and try again';
 
   @override
@@ -21886,56 +21879,7 @@ class L10nEn extends L10n {
   String get phoneDeveloperOptions => 'Developer options';
 
   @override
-  String get phoneDirectEngine => 'Direct local engine launch';
-
-  @override
-  String get phoneDirectHint =>
-      'Experimental and off by default; applies on next start.\n\nSome phones (e.g. Android 16) block direct launch and fall back to compatible launch automatically. Your data stays safe.';
-
-  @override
-  String get phoneDirectFailedHint =>
-      'Direct launch failed, so compatible launch is in use. Stop the engine and re-enable to try again.';
-
-  @override
-  String get phoneDirectCompatibleHint =>
-      'Used compatible launch this time (see reason above). Your setting is kept for the next start.';
-
-  @override
-  String get phoneDirectStopFirst => 'Stop the local engine before changing its launch method.';
-
-  @override
-  String get phoneDirectSafeHint =>
-      'Safe mode uses compatible launch. This choice applies when you return to normal mode.';
-
-  @override
-  String get phoneDirectNeedsRuntime => 'This option needs a runtime with direct launch support.';
-
-  @override
-  String get phoneDirectChangeFailed => 'Could not change the launch method. Stop the local engine and try again.';
-
-  @override
-  String get phoneTawcEngine => 'tawcroot fast launch';
-
-  @override
-  String get phoneTawcHint =>
-      'On by default; applies on next start (mutually exclusive with Direct launch). Starts ~3× faster and speeds up package installs and apt, falling back to compatible launch if it fails.\n\nThe first start after turning it off converts its hard links back to regular files, so it may take a bit longer.';
-
-  @override
-  String get phoneTawcFailedHint =>
-      'tawcroot failed to start, so compatible launch is in use. Stop the engine and re-enable to try again.';
-
-  @override
-  String get phoneTawcUnavailable => 'tawcroot isn’t included in this build, or Android is below 10';
-
-  @override
-  String get phoneLaunchTawcroot => 'tawcroot';
-
-  @override
-  String get phoneTawcLaunchFailed => 'tawcroot failed to start';
-
-  @override
-  String get phoneTawcUnsupported =>
-      'This start’s settings aren’t supported by tawcroot yet, compatible launch for now';
+  String get phoneDirectSafeHint => 'Safe mode also starts through chroot.';
 
   @override
   String get phoneActualLaunchMode => 'Current launch';
@@ -21951,27 +21895,6 @@ class L10nEn extends L10n {
 
   @override
   String get phoneLaunchFailureReason => 'Last failure';
-
-  @override
-  String get phoneReturnCompatible => 'Use compatible launch';
-
-  @override
-  String get phoneLaunchDirect => 'Direct launch';
-
-  @override
-  String get phoneLaunchCompatible => 'Compatible launch';
-
-  @override
-  String get phoneDirectIncompatibleFiles => 'Plugin files not tidied yet, compatible launch for now';
-
-  @override
-  String get phoneDirectNotEnoughSpace => 'Not enough storage, compatible launch for now';
-
-  @override
-  String get phoneDirectMigrationFailed => 'File tidy-up unfinished, compatible launch for now';
-
-  @override
-  String get phoneDirectLaunchFailed => 'Direct launch failed';
 
   @override
   String get phoneLaunchStartFailed => 'Didn\'t finish starting';
@@ -22441,15 +22364,11 @@ class L10nEn extends L10n {
 
   @override
   String get phoneChrootHint =>
-      'Off by default; applies on next start, and is mutually exclusive with Direct launch and tawcroot.\n\nRequires a rooted phone (Magisk / KernelSU / APatch) and granting root access when prompted. If it fails, compatible launch is used automatically and your data stays safe.';
+      'This app starts its local engine only through chroot.\n\nRequires a rooted phone (Magisk / KernelSU / APatch) and granting root access when prompted. Without it, or where the device lacks the needed tools, the engine cannot start; your data stays safe.';
 
   @override
   String get phoneChrootUnavailable =>
       'This device cannot use chroot launch (needs root access and the system unshare / mount / chroot tools)';
-
-  @override
-  String get phoneChrootFailedHint =>
-      'chroot failed to start, so compatible launch is in use. Stop the engine and re-enable to try again.';
 
   @override
   String get phoneLaunchChroot => 'chroot launch';
@@ -22458,8 +22377,7 @@ class L10nEn extends L10n {
   String get phoneChrootLaunchFailed => 'chroot failed to start';
 
   @override
-  String get phoneChrootUnsupported =>
-      'This start’s settings aren’t supported by chroot yet, compatible launch for now';
+  String get phoneChrootUnsupported => 'This start’s settings aren’t supported by chroot; the engine cannot start';
 
   @override
   String get phoneTaskResultReady => 'Task complete · View result';

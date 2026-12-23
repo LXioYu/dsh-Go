@@ -121,28 +121,23 @@ class RuntimeConsumers(unittest.TestCase):
         self.assertEqual(set(index['abis']), {'arm64-v8a'})
         self.assertEqual(index['abis']['arm64-v8a']['rootfs'], 'rootfs-arm64-v8a.tar.gz')
 
-    def test_host_and_direct_unpack_all_archives_from_another_directory(self):
+    def test_host_unpacks_all_archives_from_another_directory(self):
         text = (ROOT / 'runtime/test-host.sh').read_text()
         first = text.split('mapfile -t archives <<< "$archive_names"\n', 1)[1].split('\nmapfile -t GUEST', 1)[0]
-        direct = text.split('  chmod 0755 "$DIRECT_ROOT"\n', 1)[1].split('  if bash "$HERE/tests/direct/run-tests.sh"', 1)[0]
         for layered in (False, True):
-            out, _ = self.fixture.build('direct assets ' + str(layered), layered=layered)
+            out, _ = self.fixture.build('host assets ' + str(layered), layered=layered)
             manifest = self.fixture.manifest(out)
             names = ([manifest['layers'][name]['asset'] for name in ('base', 'engine')]
                      if layered else [manifest['rootfs']])
             host_root = self.root / ('host ' + str(layered))
-            direct_root = self.root / ('direct ' + str(layered))
-            direct_root.mkdir()
-            env = dict(os.environ, MANIFEST=str(out / 'manifest.json'), ROOT=str(host_root),
-                       DIRECT_ROOT=str(direct_root))
-            result = subprocess.run(['bash', '-e', '-c', 'archives=("$@")\n' + first + direct,
+            env = dict(os.environ, MANIFEST=str(out / 'manifest.json'), ROOT=str(host_root))
+            result = subprocess.run(['bash', '-e', '-c', 'archives=("$@")\n' + first,
                                      'runtime-unpack-test', *names], env=env, cwd=self.root,
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            for tree in (host_root, direct_root):
-                self.assertEqual((tree / 'usr/lib/fixture').read_text(), 'base content')
-                self.assertEqual((tree / 'opt/dsh/node_modules/example/index.js').read_text(),
-                                 'synthetic engine input')
+            self.assertEqual((host_root / 'usr/lib/fixture').read_text(), 'base content')
+            self.assertEqual((host_root / 'opt/dsh/node_modules/example/index.js').read_text(),
+                             'synthetic engine input')
 
     def test_build_arguments_keep_default_and_quote_paths(self):
         text = (ROOT / 'runtime/build-runtime.sh').read_text()

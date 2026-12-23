@@ -21648,13 +21648,6 @@ class L10nEs extends L10n {
       'Revisa los registros para ver la causa o conéctate a un host remoto para continuar';
 
   @override
-  String get phoneFailureTawcHint =>
-      'PRoot no pudo iniciar el motor local. Prueba iniciar con tawcroot; tu entorno y datos actuales no se verán afectados.';
-
-  @override
-  String get phoneFailureRetryWithTawcroot => 'Iniciar con tawcroot';
-
-  @override
   String get phoneFailureNoSpaceHint => 'Libera espacio de almacenamiento e inténtalo de nuevo';
 
   @override
@@ -22146,58 +22139,7 @@ class L10nEs extends L10n {
   String get phoneDeveloperOptions => 'Opciones de desarrollador';
 
   @override
-  String get phoneDirectEngine => 'Inicio directo del motor local';
-
-  @override
-  String get phoneDirectHint =>
-      'Función experimental, desactivada por defecto; se aplica en el próximo inicio.\n\nAlgunos dispositivos (como Android 16) bloquean el inicio directo y vuelven automáticamente al inicio compatible sin afectar tus datos.';
-
-  @override
-  String get phoneDirectFailedHint =>
-      'El inicio directo falló y se cambió automáticamente al inicio compatible. Detén el motor y vuelve a activarlo para reintentar.';
-
-  @override
-  String get phoneDirectCompatibleHint =>
-      'Esta vez se usó inicio compatible (consulta el motivo arriba); la preferencia se conserva para el próximo inicio.';
-
-  @override
-  String get phoneDirectStopFirst => 'Detén primero el motor local antes de cambiar el modo de inicio.';
-
-  @override
-  String get phoneDirectSafeHint =>
-      'El modo seguro usa inicio compatible; esta opción se aplicará al volver al modo normal.';
-
-  @override
-  String get phoneDirectNeedsRuntime =>
-      'Esta opción requiere un entorno de ejecución compatible con el inicio directo.';
-
-  @override
-  String get phoneDirectChangeFailed =>
-      'No se pudo cambiar el modo de inicio; detén el motor local e inténtalo de nuevo.';
-
-  @override
-  String get phoneTawcEngine => 'Inicio rápido con tawcroot';
-
-  @override
-  String get phoneTawcHint =>
-      'Activado por defecto; se aplica en el próximo inicio (excluyente con Inicio directo). Arranca unas 3 veces más rápido y acelera la instalación de paquetes y apt; si falla, vuelve al inicio compatible.\n\nEl primer inicio tras desactivarlo convierte los enlaces duros en archivos normales y tarda un poco más.';
-
-  @override
-  String get phoneTawcFailedHint =>
-      'El inicio con tawcroot falló y se cambió al inicio compatible. Detén el motor y vuelve a activarlo para reintentar.';
-
-  @override
-  String get phoneTawcUnavailable => 'Esta compilación no incluye tawcroot o Android es anterior a la versión 10';
-
-  @override
-  String get phoneLaunchTawcroot => 'tawcroot';
-
-  @override
-  String get phoneTawcLaunchFailed => 'tawcroot no pudo iniciarse';
-
-  @override
-  String get phoneTawcUnsupported =>
-      'tawcroot aún no admite los parámetros de este inicio; se usará inicio compatible por ahora';
+  String get phoneDirectSafeHint => 'El modo seguro también se inicia mediante chroot.';
 
   @override
   String get phoneActualLaunchMode => 'Modo de ejecución actual';
@@ -22209,33 +22151,10 @@ class L10nEs extends L10n {
   String get phoneLastLaunchSelection => 'Último modo de inicio';
 
   @override
-  String get phoneDirectRejectedReason => 'Motivo del inicio compatible';
+  String get phoneDirectRejectedReason => 'Motivo del inicio alternativo';
 
   @override
   String get phoneLaunchFailureReason => 'Último fallo de inicio';
-
-  @override
-  String get phoneReturnCompatible => 'Volver a inicio compatible';
-
-  @override
-  String get phoneLaunchDirect => 'Inicio directo';
-
-  @override
-  String get phoneLaunchCompatible => 'Inicio compatible';
-
-  @override
-  String get phoneDirectIncompatibleFiles =>
-      'Archivos de plugins pendientes de organizar; se usará inicio compatible por ahora';
-
-  @override
-  String get phoneDirectNotEnoughSpace => 'Espacio insuficiente; se usará inicio compatible por ahora';
-
-  @override
-  String get phoneDirectMigrationFailed =>
-      'No se completó la organización de archivos; se usará inicio compatible por ahora';
-
-  @override
-  String get phoneDirectLaunchFailed => 'El inicio directo falló';
 
   @override
   String get phoneLaunchStartFailed => 'No se completó el inicio';
@@ -22720,15 +22639,11 @@ class L10nEs extends L10n {
 
   @override
   String get phoneChrootHint =>
-      'Desactivado por defecto; se aplica en el próximo inicio y es excluyente con el inicio directo y tawcroot.\n\nRequiere un teléfono con root (Magisk / KernelSU / APatch) y conceder acceso root a la app cuando se solicite. Si falla, se usa el inicio compatible automáticamente y tus datos no se ven afectados.';
+      'Esta app inicia su motor local solo mediante chroot.\n\nRequiere un teléfono con root (Magisk / KernelSU / APatch) y conceder acceso root a la app cuando se solicite. Sin eso, o si el dispositivo carece de las herramientas necesarias, el motor no arranca; tus datos no se ven afectados.';
 
   @override
   String get phoneChrootUnavailable =>
       'Este dispositivo no admite el inicio con chroot (hace falta acceso root y las herramientas del sistema unshare / mount / chroot).';
-
-  @override
-  String get phoneChrootFailedHint =>
-      'El inicio con chroot falló y se usa el inicio compatible. Detén el motor y vuelve a activarlo para intentarlo de nuevo.';
 
   @override
   String get phoneLaunchChroot => 'Inicio con chroot';
@@ -22737,8 +22652,7 @@ class L10nEs extends L10n {
   String get phoneChrootLaunchFailed => 'chroot no pudo iniciarse';
 
   @override
-  String get phoneChrootUnsupported =>
-      'Esta configuración de inicio aún no es compatible con chroot; por ahora se usa el inicio compatible';
+  String get phoneChrootUnsupported => 'Esta configuración de inicio no es compatible con chroot; el motor no arranca';
 
   @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';

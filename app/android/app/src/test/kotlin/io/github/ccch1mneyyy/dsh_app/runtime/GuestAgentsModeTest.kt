@@ -24,15 +24,9 @@ class GuestAgentsModeTest {
             assertTrue(english.contains("## Visual replies (dsh-ui)"))
             assertTrue(english.contains("## Phone control"))
             assertTrue(english.contains("## Local diagnostics"))
-            assertTrue(english.contains("Ubuntu 24.04 environment (proot, no root required)"))
+            assertTrue(english.contains("Ubuntu 24.04 environment (chroot into the real root filesystem through root"))
             assertTrue(english.contains("`/sdcard/Download/DSH-Go/`"))
             assertFalse(english.contains("# 运行环境（DSH 手机版）"))
-
-            GuestSetup.writeAgentsMd(root, phoneStorage = true, phoneControl = true, directEngine = true, nativeLocale = "en")
-            val direct = file.readText()
-            assertTrue(direct.contains("the engine starts directly; bash/git/python/apt tools still run through proot"))
-            assertTrue(direct.contains("`${root.canonicalPath}/root/workspace`"))
-            assertTrue(direct.contains("`${root.canonicalPath}/root/.dsh/dsh-app/diagnostics.md`"))
 
             GuestSetup.writeAgentsMd(root, phoneStorage = true, phoneControl = true, nativeLocale = "zh-CN")
             assertArrayEquals(original, file.readBytes())
@@ -61,7 +55,7 @@ class GuestAgentsModeTest {
             file.writeBytes(original)
             assertTrue(file.setLastModified(1_234_567_000L))
             val modified = file.lastModified()
-            GuestSetup.writeAgentsMd(root, phoneStorage = true, phoneControl = true, directEngine = true, nativeLocale = "en")
+            GuestSetup.writeAgentsMd(root, phoneStorage = true, phoneControl = true, nativeLocale = "en")
             assertArrayEquals(original, file.readBytes())
             assertEquals(modified, file.lastModified())
         } finally { root.deleteRecursively() }
@@ -86,11 +80,9 @@ class GuestAgentsModeTest {
             file.writeBytes(original)
             val obj = tawcBackup(root, file)
             assertFalse(file.exists())
-            for (direct in listOf(false, true)) {
-                GuestSetup.writeAgentsMd(root, phoneStorage = true, phoneControl = true, directEngine = direct)
-                assertEquals("tawcroot:link:123", Files.readSymbolicLink(file.toPath()).toString())
-                assertArrayEquals(original, obj.readBytes())
-            }
+            GuestSetup.writeAgentsMd(root, phoneStorage = true, phoneControl = true)
+            assertEquals("tawcroot:link:123", Files.readSymbolicLink(file.toPath()).toString())
+            assertArrayEquals(original, obj.readBytes())
             assertEquals("tawcroot:link:123", Files.readSymbolicLink(File(root, "root/agents-backup.md").toPath()).toString())
         } finally { base.deleteRecursively() }
     }
@@ -122,7 +114,7 @@ class GuestAgentsModeTest {
         val base = kotlin.io.path.createTempDirectory("agents-l2s-managed").toFile()
         val root = File(base, "rootfs")
         try {
-            GuestSetup.writeAgentsMd(root, phoneStorage = false, directEngine = false)
+            GuestSetup.writeAgentsMd(root, phoneStorage = false)
             val file = File(root, "root/.dsh/AGENTS.md")
             val original = file.readBytes()
             val backup = File(root, "root/agents-backup.md")
@@ -148,7 +140,7 @@ class GuestAgentsModeTest {
             assertTrue(backing.setLastModified(1_234_567_000L))
             val modified = backing.lastModified()
 
-            GuestSetup.writeAgentsMd(root, phoneStorage = false, directEngine = false)
+            GuestSetup.writeAgentsMd(root, phoneStorage = false)
             assertEquals(intermediateTarget, Files.readSymbolicLink(file.toPath()))
             assertEquals(intermediateTarget, Files.readSymbolicLink(backup.toPath()))
             assertEquals(backingTarget, Files.readSymbolicLink(intermediate.toPath()))
@@ -160,7 +152,7 @@ class GuestAgentsModeTest {
             assertEquals(homeEntries, backup.parentFile!!.list()!!.toSet())
             assertEquals(agentsEntries, file.parentFile!!.list()!!.toSet())
 
-            GuestSetup.writeAgentsMd(root, phoneStorage = true, directEngine = false)
+            GuestSetup.writeAgentsMd(root, phoneStorage = true)
             val updated = file.readBytes()
             assertTrue(updated.toString(Charsets.UTF_8).contains("`/sdcard/Download/DSH-Go/`"))
             assertFalse(original.contentEquals(updated))
@@ -181,7 +173,7 @@ class GuestAgentsModeTest {
         val base = kotlin.io.path.createTempDirectory("agents-l2s-wrapper").toFile()
         val root = File(base, "rootfs")
         try {
-            GuestSetup.writeAgentsMd(root, phoneStorage = false, directEngine = false)
+            GuestSetup.writeAgentsMd(root, phoneStorage = false)
             val file = File(root, "root/.dsh/AGENTS.md")
             val original = file.readBytes()
             val target = File(root, "root/managed-instructions.md")
@@ -210,7 +202,7 @@ class GuestAgentsModeTest {
             val agentsEntries = file.parentFile!!.list()!!.toSet()
             assertEquals(poolEntries, pool.list()!!.toSet())
 
-            GuestSetup.writeAgentsMd(root, phoneStorage = true, directEngine = false)
+            GuestSetup.writeAgentsMd(root, phoneStorage = true)
             val updated = file.readBytes()
             assertTrue(updated.toString(Charsets.UTF_8).contains("`/sdcard/Download/DSH-Go/`"))
             assertFalse(original.contentEquals(updated))
@@ -232,7 +224,7 @@ class GuestAgentsModeTest {
         val base = kotlin.io.path.createTempDirectory("agents-l2s-parent-segment").toFile()
         val root = File(base, "rootfs")
         try {
-            GuestSetup.writeAgentsMd(root, phoneStorage = false, directEngine = false)
+            GuestSetup.writeAgentsMd(root, phoneStorage = false)
             val file = File(root, "root/.dsh/AGENTS.md")
             val original = file.readBytes()
             val directory = File(root, "root/instructions")
@@ -264,7 +256,7 @@ class GuestAgentsModeTest {
             val poolEntries = setOf(intermediate.name, backing.name)
             assertEquals(poolEntries, pool.list()!!.toSet())
 
-            GuestSetup.writeAgentsMd(root, phoneStorage = true, directEngine = false)
+            GuestSetup.writeAgentsMd(root, phoneStorage = true)
             val updated = file.readBytes()
             assertTrue(updated.toString(Charsets.UTF_8).contains("`/sdcard/Download/DSH-Go/`"))
             assertFalse(original.contentEquals(updated))
@@ -290,39 +282,22 @@ class GuestAgentsModeTest {
             GuestSetup.writeAgentsMd(root, phoneStorage = false)
             Files.move(file.toPath(), target.toPath())
             Files.createSymbolicLink(file.toPath(), target.toPath())
-            GuestSetup.writeAgentsMd(root, phoneStorage = false, directEngine = true)
+            GuestSetup.writeAgentsMd(root, phoneStorage = true)
             assertTrue(Files.isSymbolicLink(file.toPath()))
-            assertTrue(target.readText().contains("`${root.canonicalPath}/root/workspace`"))
+            assertTrue(target.readText().contains("`/root/workspace`"))
             assertEquals(target.readText(), file.readText())
         } finally { root.deleteRecursively() }
     }
 
-    @Test fun compatibleLaunchRestoresTheExactOriginalDefaultInstructionsAfterDirect() {
-        val root = kotlin.io.path.createTempDirectory("agents-mode").toFile()
-        try {
-            val file = File(root, "root/.dsh/AGENTS.md")
-            GuestSetup.writeAgentsMd(root, phoneStorage = false)
-            val original = file.readBytes()
-            assertTrue(file.readText().contains("`/root/workspace`"))
-            GuestSetup.writeAgentsMd(root, phoneStorage = false, directEngine = true)
-            assertTrue(file.readText().contains("`${root.canonicalPath}/root/workspace`"))
-            assertFalse(original.contentEquals(file.readBytes()))
-            GuestSetup.writeAgentsMd(root, phoneStorage = false, directEngine = false)
-            assertArrayEquals(original, file.readBytes())
-        } finally { root.deleteRecursively() }
-    }
-
-    @Test fun aUserOwnedFileIsUnchangedAcrossBothLaunchModes() {
+    @Test fun aUserOwnedFileIsUnchanged() {
         val root = kotlin.io.path.createTempDirectory("agents-user").toFile()
         try {
             val file = File(root, "root/.dsh/AGENTS.md")
             file.parentFile.mkdirs()
             val original = "# My own workspace instructions\nKeep my paths and examples.\n".toByteArray()
             file.writeBytes(original)
-            for (direct in listOf(true, false)) {
-                GuestSetup.writeAgentsMd(root, phoneStorage = true, phoneControl = true, directEngine = direct)
-                assertArrayEquals(original, file.readBytes())
-            }
+            GuestSetup.writeAgentsMd(root, phoneStorage = true, phoneControl = true)
+            assertArrayEquals(original, file.readBytes())
         } finally { root.deleteRecursively() }
     }
 
@@ -337,19 +312,15 @@ class GuestAgentsModeTest {
         } finally { root.deleteRecursively() }
     }
 
-    @Test fun diagnosticsSectionNamesThePathForEachLaunchMode() {
+    @Test fun diagnosticsSectionNamesTheGuestPath() {
         val root = kotlin.io.path.createTempDirectory("agents-diagnostics").toFile()
         try {
             val file = File(root, "root/.dsh/AGENTS.md")
             GuestSetup.writeAgentsMd(root, phoneStorage = false)
-            val proot = file.readText()
-            assertTrue(proot.contains("## 本机诊断"))
-            assertTrue(proot.contains("`\$DSH_HOME/dsh-app/diagnostics.md`"))
-            assertTrue(proot.contains("dsh-go-support"))
-            GuestSetup.writeAgentsMd(root, phoneStorage = false, directEngine = true)
-            val direct = file.readText()
-            assertTrue(direct.contains("`${root.canonicalPath}/root/.dsh/dsh-app/diagnostics.md`"))
-            assertFalse(direct.contains("\$DSH_HOME/dsh-app/diagnostics.md"))
+            val text = file.readText()
+            assertTrue(text.contains("## 本机诊断"))
+            assertTrue(text.contains("`\$DSH_HOME/dsh-app/diagnostics.md`"))
+            assertTrue(text.contains("dsh-go-support"))
         } finally { root.deleteRecursively() }
     }
 
@@ -358,25 +329,12 @@ class GuestAgentsModeTest {
         try {
             val file = File(root, "root/.dsh/AGENTS.md")
             GuestSetup.writeAgentsMd(root, phoneStorage = true)
-            val proot = file.readText()
-            assertTrue(proot.contains("Ubuntu 24.04 环境里（proot，免 Root）"))
-
-            GuestSetup.writeAgentsMd(root, phoneStorage = true, chrootEngine = true)
             val chroot = file.readText()
             assertTrue(chroot.contains("Ubuntu 24.04 环境里（chroot，经 Root 进入真实根文件系统"))
-            assertFalse(chroot.contains("proot，免 Root"))
-            assertFalse(chroot.contains("bash/git/python/apt 工具仍经 proot"))
-            // A real chroot keeps guest paths, unlike Direct's host paths.
+            assertFalse(chroot.contains("proot"))
+            // A real chroot keeps guest paths.
             assertTrue(chroot.contains("`/root/workspace`"))
             assertTrue(chroot.contains("`\$DSH_HOME/dsh-app/diagnostics.md`"))
-
-            GuestSetup.writeAgentsMd(root, phoneStorage = true, chrootEngine = true, nativeLocale = "en")
-            val english = file.readText()
-            assertTrue(english.contains("Ubuntu 24.04 environment (chroot into the real root filesystem through root"))
-            assertFalse(english.contains("proot, no root required"))
-
-            GuestSetup.writeAgentsMd(root, phoneStorage = true)
-            assertEquals(proot, file.readText())
         } finally { root.deleteRecursively() }
     }
 
@@ -433,7 +391,7 @@ class GuestAgentsModeTest {
             val original = file.readBytes()
             assertTrue(file.setLastModified(1_234_567_000L))
             val modified = file.lastModified()
-            GuestSetup.writeAgentsMd(root, phoneStorage = true, visualReplies = false, directEngine = false)
+            GuestSetup.writeAgentsMd(root, phoneStorage = true, visualReplies = false)
             assertArrayEquals(original, file.readBytes())
             assertEquals(modified, file.lastModified())
         } finally { root.deleteRecursively() }

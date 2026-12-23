@@ -21,7 +21,7 @@ data class RuntimeManifest(
     val archives: List<RuntimeArchive>,
     val dshVersion: String,
     val nodeVersion: String,
-    /** proot argv template; placeholders are expanded by [LaunchSpec]. */
+    /** guest argv template; placeholders are expanded by [DshProcess]. */
     val launchArgv: List<String>,
     val launchEnv: Map<String, String>,
     val raw: JSONObject,

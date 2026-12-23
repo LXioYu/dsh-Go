@@ -32,7 +32,7 @@ object SafePolicy {
      * Delay before restarting an unexpected external exit after more than a minute up, or null:
      * at most three tries (5 s, 15 s, 45 s) in ten minutes. [recent] holds the earlier tries.
      * Intentional stops ([expected]) never restart, whereas unexpected external kills do even
-     * when a wrapper such as tawcroot/proot exits 0 after the system reaps the guest process.
+     * when a wrapper such as the chroot launcher exits 0 after the system reaps the guest process.
      */
     @Suppress("UNUSED_PARAMETER")
     fun autoRestartDelay(
@@ -83,27 +83,21 @@ object SafePolicy {
     }
 
     /**
-     * A direct run that could not launch (the classifier's direct-only launch errors): start again
-     * with PRoot instead of failing. Says nothing about plugins, so it never reaches [onFailure].
+     * A chroot launch that exited before reporting ready: the runtime marks this runtime version
+     * failed and restarts once without another attempt, unless DSH itself reported a full disk or
+     * the failure is a recognized DSH startup fatal.
      */
-    fun directLaunchFailed(failure: RunFailure, direct: Boolean): Boolean =
-        direct && failure.kind == FailureKind.LAUNCH_FAILED
-
-    /**
-     * A tawcroot launch that exited before reporting ready should fall back to PRoot only when
-     * tawcroot actually started and the failure is not a full disk or a recognized DSH startup fatal.
-     */
-    fun tawcLaunchFailed(failure: RunFailure, tawc: Boolean, launchAttempted: Boolean): Boolean =
-        tawc && launchAttempted &&
+    fun chrootLaunchFailed(failure: RunFailure, chroot: Boolean, launchAttempted: Boolean): Boolean =
+        chroot && launchAttempted &&
             failure.kind != FailureKind.NO_SPACE &&
             failure.kind != FailureKind.STARTUP_FAILED
 
     /**
-     * A synchronous exception during process setup should mark tawcroot as failed only once
-     * tawcroot-specific launch steps began, and never when host storage is full.
+     * A synchronous exception during chroot setup marks the runtime version failed only once
+     * chroot-specific launch steps began, and never when host storage is full.
      */
-    fun tawcStartExceptionFailed(error: Throwable, tawc: Boolean, launchAttempted: Boolean): Boolean =
-        tawc && launchAttempted && !CrashClassifier.isNoSpaceError(error)
+    fun chrootStartExceptionFailed(error: Throwable, chroot: Boolean, launchAttempted: Boolean): Boolean =
+        chroot && launchAttempted && !CrashClassifier.isNoSpaceError(error)
 
     const val REASON_MANUAL = "manual"
     const val REASON_AUTO = "auto"

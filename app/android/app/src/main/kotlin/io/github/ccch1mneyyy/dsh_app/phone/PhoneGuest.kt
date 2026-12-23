@@ -70,8 +70,6 @@ object PhoneGuest {
         args:
           - $RELAY
           - $CONFIG
-        env:
-          NODE_OPTIONS: !!js (process.env.NODE_OPTIONS || '').split(/\s+/).filter(a => a && !(a.startsWith('--import=') && a.endsWith('proot-dns.mjs'))).join(' ')
         toolCallTimeoutMs: $TOOL_CALL_TIMEOUT_MS
         failOnStartupError: false
 """

@@ -4,8 +4,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StartupDeadlineEvidenceTest {
-    private fun classified(lines: List<String>, code: Int = 131, safe: Boolean = false, direct: Boolean = false) =
-        CrashClassifier.classify(code, null, 180_001L, 1L, lines, safe, direct)
+    private fun classified(lines: List<String>, code: Int = 131, safe: Boolean = false) =
+        CrashClassifier.classify(code, null, 180_001L, 1L, lines, safe)
 
     private fun outcome(f: RunFailure, timedOut: Boolean = true, state: SafeState = SafeState.OFF,
                         strikes: Int = 1, auto: Boolean = true): SafePolicy.Outcome? =
@@ -42,10 +42,10 @@ class StartupDeadlineEvidenceTest {
         assertFalse(result.restartSafe)
     }
 
-    @Test fun knownDirectLaunchFailureStillUsesCompatibleLaunch() {
-        val f = classified(listOf("[dsh-app-direct] launch failed: loader unavailable"), direct = true)
+    @Test fun chrootLaunchFailureAtTheDeadlineIsStillRetriedOnce() {
+        val f = classified(listOf("/bin/sh: 1: exec: /usr/local/bin/dsh: Bad address"))
         assertTrue(CrashClassifier.classifyAfterTokenTimeout(true, f))
-        assertTrue(SafePolicy.directLaunchFailed(f, true))
+        assertTrue(SafePolicy.chrootLaunchFailed(f, chroot = true, launchAttempted = true))
         assertFalse(f.kind.counts)
     }
 

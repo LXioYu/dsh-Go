@@ -16,7 +16,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
 ABIS = {"arm64": "arm64-v8a", "x64": "x86_64"}
-JNI = ("libproot.so", "libproot-loader.so", "libtalloc.so", "libandroid-shmem.so")
+JNI = ()
 
 
 class BuildApkRuntimeTest(unittest.TestCase):
@@ -29,10 +29,6 @@ class BuildApkRuntimeTest(unittest.TestCase):
         for name in ("build-apk.sh", "build_number.py", "check_runtime_bundle.py"):
             shutil.copy2(ROOT / "tooling" / name, self.root / "tooling" / name)
         (self.root / "app/pubspec.yaml").write_text("version: 1.0.0+1\n")
-        # Stand-in for runtime/tawcroot/build.py: TAWCROOT_EXIT decides whether it "builds".
-        tawcroot = self.root / "runtime/tawcroot"
-        tawcroot.mkdir(parents=True)
-        (tawcroot / "build.py").write_text("import os, sys\nsys.exit(int(os.environ.get('TAWCROOT_EXIT', '0')))\n")
         # Stand-in for runtime/root-pty/build.py: ROOT_PTY_EXIT decides whether it "builds".
         root_pty = self.root / "runtime/root-pty"
         root_pty.mkdir(parents=True)
@@ -230,29 +226,6 @@ apk.write_bytes(b'fake APK: shell flow only')
                 (path.parent / name).unlink()
                 self.assert_blocked(self.run_script(), name)
 
-    def test_each_required_jni_file_is_required(self):
-        for name in JNI:
-            with self.subTest(name=name):
-                self.make_bundle("arm64", 2)
-                (self.root / "runtime/out/arm64-v8a/jniLibs/arm64-v8a" / name).unlink()
-                self.assert_blocked(self.run_script(), name)
-
-    def test_jni_cannot_be_omitted_from_manifest(self):
-        path, data = self.make_bundle("arm64", 2)
-        del data["jniLibs"]["libproot-loader.so"]
-        path.write_text(json.dumps(data))
-        self.assert_blocked(self.run_script(), "libproot-loader.so")
-
-    def test_declared_archive_and_jni_size_and_hash_are_checked(self):
-        for item in ("archive", "jni"):
-            for field, value, message in (("bytes", 1, "size mismatch"), ("sha256", "0" * 64, "sha256 mismatch")):
-                with self.subTest(item=item, field=field):
-                    path, data = self.make_bundle("arm64", 2)
-                    record = data["layers"]["engine"] if item == "archive" else data["jniLibs"]["libproot.so"]
-                    record[field] = value
-                    path.write_text(json.dumps(data))
-                    self.assert_blocked(self.run_script(), message)
-
     def test_wrong_abi_unknown_schema_and_mixed_manifests_fail(self):
         cases = [(1, {"abi": "x86_64"}, "expected ABI"), (1, {"schema": 9}, "schema"),
                  (1, {"layers": {}}, "schema 1"), (2, {"rootfs": "old.tar.xz"}, "schema 2")]
@@ -262,15 +235,6 @@ apk.write_bytes(b'fake APK: shell flow only')
                 data.update(change)
                 path.write_text(json.dumps(data))
                 self.assert_blocked(self.run_script(), message)
-
-    def test_release_needs_libtawcroot_and_debug_goes_on_without_it(self):
-        self.make_bundle("arm64", 2)
-        self.env["TAWCROOT_EXIT"] = "1"
-        self.assert_blocked(self.run_script("--release", "-f", "arm64"), "libtawcroot.so did not build")
-        result = self.run_script("--debug", "-f", "arm64")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("tawcroot launch option will be unavailable", result.stderr)
-        self.assertEqual(len(self.calls()), 1)
 
     def test_release_needs_libdsh_pty_and_debug_goes_on_without_it(self):
         self.make_bundle("arm64", 2)

@@ -14,7 +14,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent.parent
 ABIS = {"arm64": "arm64-v8a", "x64": "x86_64"}
-REQUIRED_JNI = ("libproot.so", "libproot-loader.so", "libtalloc.so", "libandroid-shmem.so")
+REQUIRED_JNI = ()
 
 
 def check_file(path, size, digest):

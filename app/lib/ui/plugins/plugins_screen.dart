@@ -119,13 +119,13 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
     final mux = host.client.mux;
     final generation = mux.generation;
     final ready = mux.lastReadyGenerationNumber;
-    final direct = ref.read(localRuntimeProvider).status.directEngineActive;
+    final engine = ref.read(localRuntimeProvider).status.currentExecutionMode;
     bool currentHost() =>
         mounted &&
         identical(host, ref.read(pluginHostProvider)) &&
         mux.generation == generation &&
         mux.lastReadyGenerationNumber == ready &&
-        ref.read(localRuntimeProvider).status.directEngineActive == direct;
+        ref.read(localRuntimeProvider).status.currentExecutionMode == engine;
 
     setState(() => _importing = true);
     LocalPluginArchive? archive;
@@ -165,7 +165,7 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
         messenger?.showBriefNotice(l10n.pluginsOperationHostChanged);
         return;
       }
-      final spec = staged.specFor(direct: direct);
+      final spec = staged.specFor(direct: false);
       final job = await runPluginInstall(
         context,
         PluginInstallRequest(name: staged.name, spec: spec, localArchive: true),

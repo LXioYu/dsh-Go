@@ -16,37 +16,29 @@ import '../support/test_fonts.dart';
 
 void main() {
   final cases = <String, Map<String, Object?>>{
-    'saved direct but compatible process': {
-      'phase': 'running',
-      'directEngineEnabled': true,
-      'currentExecutionMode': 'proot',
-      'launchSelectedMode': 'proot',
-      'launchSpawned': true,
-      'directEngineFallbackReason': 'incompatibleFiles',
-    },
     'failed before spawn': {
       'phase': 'error',
-      'directEngineEnabled': true,
-      'launchSelectedMode': 'direct',
+      'chrootEngineAvailable': true,
+      'launchSelectedMode': 'chroot',
       'launchSpawned': false,
       'launchFailureReason': 'startFailed',
     },
-    'exited direct': {
+    'exited chroot': {
       'phase': 'error',
-      'directEngineEnabled': true,
-      'launchSelectedMode': 'direct',
+      'chrootEngineAvailable': true,
+      'launchSelectedMode': 'chroot',
       'launchSpawned': true,
       'launchFailureReason': 'exit:1',
     },
-    'successful fresh direct': {
+    'running chroot': {
       'phase': 'running',
-      'directEngineEnabled': true,
-      'directEngineActive': true,
-      'currentExecutionMode': 'direct',
-      'launchSelectedMode': 'direct',
+      'chrootEngineAvailable': true,
+      'chrootEngineActive': true,
+      'currentExecutionMode': 'chroot',
+      'launchSelectedMode': 'chroot',
       'launchSpawned': true,
     },
-    'older native unknown': {'phase': 'running', 'directEngineEnabled': true},
+    'older native unknown': {'phase': 'running'},
   };
   for (final entry in cases.entries) {
     test('copy and bundle preserve native facts: ${entry.key}', () {
@@ -84,8 +76,7 @@ void main() {
       );
       final l10n = lookupL10n(AppLocale.zhCN);
       final expected = switch (entry.value['currentExecutionMode']) {
-        'direct' => l10n.phoneLaunchDirect,
-        'proot' => l10n.phoneLaunchCompatible,
+        'chroot' => l10n.phoneLaunchChroot,
         _ => l10n.phoneLaunchNotObserved,
       };
       final actualRow = tester.widget<InfoRow>(
@@ -104,40 +95,14 @@ void main() {
     });
   }
 
-  testWidgets('a failed Direct launch shows as the fallback reason, in words', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: AppLocale.zhCN,
-        supportedLocales: AppLocale.supported,
-        localizationsDelegates: const [L10n.delegate, ...GlobalMaterialLocalizations.delegates],
-        home: Scaffold(
-          body: RuntimeLaunchFacts(
-            status: RuntimeStatus.fromMap(const {
-              'phase': 'running',
-              'currentExecutionMode': 'proot',
-              'launchSelectedMode': 'proot',
-              'launchSpawned': true,
-              'directEngineFallbackReason': 'directFailed',
-            }),
-          ),
-        ),
-      ),
-    );
-    final l10n = lookupL10n(AppLocale.zhCN);
-    final row = tester.widget<InfoRow>(
-      find.byWidgetPredicate((widget) => widget is InfoRow && widget.label == l10n.phoneDirectRejectedReason),
-    );
-    expect(row.value, l10n.phoneDirectLaunchFailed);
-    expect(find.text('directFailed'), findsNothing);
-  });
-
   for (final locale in [AppLocale.zhCN, AppLocale.en]) {
-    testWidgets('fake-hard-link tidy reasons are said in words (${locale.languageCode})', (tester) async {
+    testWidgets('chroot fallback reasons are said in words (${locale.languageCode})', (tester) async {
       final l10n = lookupL10n(locale);
       final words = {
-        'incompatibleFiles': l10n.phoneDirectIncompatibleFiles,
-        'notEnoughSpace': l10n.phoneDirectNotEnoughSpace,
-        'migrationFailed': l10n.phoneDirectMigrationFailed,
+        'chrootFailed': l10n.phoneChrootLaunchFailed,
+        'chrootUnsupported': l10n.phoneChrootUnsupported,
+        'chrootUnavailable': l10n.phoneChrootUnavailable,
+        'safeRecovery': l10n.phoneSafeMode,
       };
       for (final MapEntry(key: reason, value: text) in words.entries) {
         await tester.pumpWidget(
@@ -149,10 +114,9 @@ void main() {
               body: RuntimeLaunchFacts(
                 status: RuntimeStatus.fromMap({
                   'phase': 'running',
-                  'currentExecutionMode': 'proot',
-                  'launchSelectedMode': 'proot',
+                  'launchSelectedMode': 'chroot',
                   'launchSpawned': true,
-                  'directEngineFallbackReason': reason,
+                  'launchFallbackReason': reason,
                 }),
               ),
             ),
@@ -164,7 +128,7 @@ void main() {
         expect(row.value, text);
         expect(find.text(reason), findsNothing);
       }
-      expect(words.values.toSet(), hasLength(3));
+      expect(words.values.toSet(), hasLength(4));
     });
   }
 
@@ -184,7 +148,7 @@ void main() {
     tester.view.physicalSize = const Size(320, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final status = RuntimeStatus.fromMap(cases['exited direct']!);
+    final status = RuntimeStatus.fromMap(cases['exited chroot']!);
     await tester.pumpWidget(
       MaterialApp(
         theme: withTestFonts(buildLightTheme()),

@@ -100,7 +100,7 @@ def main():
             candidate / 'runtime/tests/ohos/android-recipe-compat.test.py')
         recipe = importlib.util.module_from_spec(spec); spec.loader.exec_module(recipe)
         fixtures = out / 'recipe-fixtures'; fixtures.mkdir()
-        for name in ('base', 'node', 'python', 'proot', 'talloc', 'shmem', 'extra1', 'extra2'):
+        for name in ('base', 'node', 'python', 'talloc', 'shmem', 'extra1', 'extra2'):
             (fixtures / name).write_bytes(('identical external fixture ' + name + '\n').encode())
         report['recipes'] = []
         for abi in ('x86_64', 'arm64-v8a'):

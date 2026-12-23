@@ -405,7 +405,7 @@ void main() {
     for (var d = 21; d <= 27; d++) {
       ledger
         ..count(UsageCount.turns, DateTime(2026, 10, d, 10))
-        ..engine(d.isEven ? 'direct' : 'proot', DateTime(2026, 10, d, 10))
+        ..engine('chroot', DateTime(2026, 10, d, 10))
         ..plugins(d - 20, DateTime(2026, 10, d, 10));
     }
     await start(prefs: {...noticed, UsageStatsController.daysKey: ledger.encode()});
@@ -505,7 +505,7 @@ void main() {
   });
 
   test('the request: the endpoint, and nothing but the contract\'s fields', () async {
-    final c = await start(prefs: noticed, engine: 'direct');
+    final c = await start(prefs: noticed, engine: 'chroot');
     await c.count(UsageCount.turns, 5);
     await c.count(UsageCount.voice, 2);
     await c.count(UsageCount.share);
@@ -530,7 +530,7 @@ void main() {
       'abi': 'arm64-v8a',
       'maker': 'vivo',
       'lang': 'zh',
-      'engine': 'direct',
+      'engine': 'chroot',
       'counts': {'turns': 5, 'voice': 2, 'phone': 0, 'share': 1, 'gen': 1, 'plugins': 3},
     });
     // Nothing in it reads like content or an identifier of the phone.
@@ -641,7 +641,7 @@ void main() {
       );
 
       // Local engine running while still backgrounded: timer stays active and renews the 3-min bridge lease.
-      runtime.setPhase(RuntimePhase.running, mode: 'direct');
+      runtime.setPhase(RuntimePhase.running, mode: 'chroot');
       await tester.pump();
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(minutes: 1));

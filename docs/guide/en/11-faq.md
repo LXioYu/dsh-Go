@@ -42,8 +42,8 @@ Export a diagnostics bundle when reporting bugs (version, device, bounded engine
 ## The engine keeps failing to start
 
 - **Safe mode**: **Automatic Safe mode** is on by default (skips plugins after two consecutive failed starts), or tap **Start in Safe mode** manually; fix the issue and tap **Return to normal mode** (Web settings changed in Safe mode aren't saved).
-- **tawcroot fast launch** (on by default) and **Direct local engine launch** (off by default): under **Developer options** in **Diagnostics** (mutually exclusive). If either fails, the app falls back to compatible launch automatically without counting as a failed start or entering Safe mode, and reports the cause (**tawcroot failed to start** / **Direct launch failed** / **Fallback reason**). To retry, stop the engine first, then re-enable the switch.
-- **Tidying plugin files**: switching launch modes or upgrading may show **Tidying plugin files** once while converting hard links or old layouts into ordinary files; if storage is short it reports the deficit or uses compatible launch without losing files.
+- **chroot launch**: this app starts its local engine only through chroot and needs a rooted phone with root access granted when the system asks. Without root or on an unsupported device the engine cannot start and your data is untouched; a failed start reports its reason on the Diagnostics page.
+- **Tidying plugin files**: after upgrading from an older version the first start may show **Tidying plugin files** once while converting hard links or old layouts left by an earlier launch method into ordinary files; if storage is short it reports the deficit without losing files.
 
 ## The app can chat, but headless reports MISSING_CREDENTIAL
 

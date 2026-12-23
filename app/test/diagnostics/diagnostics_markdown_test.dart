@@ -26,8 +26,8 @@ void main() {
       nodeVersion: '24.22.1',
       baseUrl: 'http://127.0.0.1:4512',
       token: 'launch-token-secret-value',
-      currentExecutionMode: 'proot',
-      launchSelectedMode: 'proot',
+      currentExecutionMode: 'chroot',
+      launchSelectedMode: 'chroot',
     ),
     settings: const AppSettings(apiKey: 'sk-verysecretvalue123', themeMode: ThemeMode.dark, phoneStorage: true),
     native: NativeDiagnostics(

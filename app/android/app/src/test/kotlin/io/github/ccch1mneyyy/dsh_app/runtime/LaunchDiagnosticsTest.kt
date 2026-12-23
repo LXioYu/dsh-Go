@@ -7,10 +7,10 @@ class LaunchDiagnosticsTest {
     @Test fun selectionIsNotRunningUntilSpawnedAndAlive() {
         val run = LaunchDiagnostics()
         assertNull(run.currentMode(true))
-        run.selected("direct", null)
+        run.selected("chroot", null)
         assertNull(run.currentMode(true))
         run.failed("startFailed")
-        assertEquals("direct", run.selectedMode)
+        assertEquals("chroot", run.selectedMode)
         assertFalse(run.spawned)
         assertNull(run.currentMode(false))
         assertEquals("startFailed", run.failureReason)
@@ -18,9 +18,9 @@ class LaunchDiagnosticsTest {
 
     @Test fun exitRetainsAttemptButNeverReportsRunning() {
         val run = LaunchDiagnostics()
-        run.selected("direct", null)
+        run.selected("chroot", null)
         run.spawned()
-        assertEquals("direct", run.currentMode(true))
+        assertEquals("chroot", run.currentMode(true))
         run.failed("exit:1")
         assertNull(run.currentMode(false))
         assertTrue(run.spawned)
@@ -29,22 +29,22 @@ class LaunchDiagnosticsTest {
 
     @Test fun newAttemptCannotInheritPreviousFailureOrFallback() {
         val previous = LaunchDiagnostics()
-        previous.selected("proot", "incompatibleFiles")
+        previous.selected("chroot", "chrootFailed")
         previous.failed("startFailed")
         val next = LaunchDiagnostics()
-        next.selected("direct", null)
+        next.selected("chroot", null)
         next.spawned()
         assertNull(next.fallbackReason)
         assertNull(next.failureReason)
-        assertEquals("direct", next.currentMode(true))
+        assertEquals("chroot", next.currentMode(true))
     }
 
-    @Test fun compatibleSelectionIsIndependentOfSavedDirectPreference() {
-        for (reason in listOf("incompatibleFiles", "safeRecovery")) {
+    @Test fun aFallbackReasonIsRetainedWhileTheProcessRuns() {
+        for (reason in listOf("chrootUnavailable", "safeRecovery")) {
             val run = LaunchDiagnostics()
-            run.selected("proot", reason)
+            run.selected("chroot", reason)
             run.spawned()
-            assertEquals("proot", run.currentMode(true))
+            assertEquals("chroot", run.currentMode(true))
             assertEquals(reason, run.fallbackReason)
         }
     }
