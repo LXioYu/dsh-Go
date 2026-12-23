@@ -854,10 +854,11 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 val chroot = chrootEngine()
                 p.start(env, if (storage) PhoneStorage.binds() else emptyList(), safe, phone, direct.requested, direct.failed, searchOverlay, authOverlay, speechOverlay,
                     tawcEngine = tawc.saved == true, tawcFailed = tawc.failed,
-                    chrootEngine = chroot.requested, chrootFailed = chroot.failed) { actualDirect ->
+                    chrootEngine = chroot.requested, chrootFailed = chroot.failed) { actualDirect, actualMode ->
                     // SafeMode.prepare writes its own briefing; leave the original home untouched.
                     if (!safe) GuestSetup.writeAgentsMd(
                         installer.rootfs, storage, phone && PhoneControl.switchedOn(app), pendingVisualReplies, actualDirect,
+                        chrootEngine = actualMode == "chroot",
                         nativeLocale = if (AppStrings.isEnglish(app)) "en" else "zh-CN",
                     )
                 }

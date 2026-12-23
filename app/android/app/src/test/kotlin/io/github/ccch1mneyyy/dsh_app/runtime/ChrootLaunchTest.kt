@@ -45,6 +45,9 @@ class ChrootLaunchTest {
         assertTrue(script.contains("exec /system/bin/unshare -m /system/bin/sh \"\$0\"\n"))
         assertTrue(script.contains("/system/bin/mknod \"\$R/dev/null\" c 1 3"))
         assertTrue(script.contains("/system/bin/mknod \"\$R/dev/ptmx\" c 5 2"))
+        // The guest runs as the app UID; Node/libuv opens these for child stdio (phone relay).
+        assertTrue(script.contains("chmod 666 \"\$R/dev/null\" \"\$R/dev/zero\""))
+        assertTrue(script.contains("\"\$R/dev/ptmx\" || fail devnode"))
         assertTrue(script.contains("ln -sfn /proc/self/fd \"\$R/dev/fd\""))
         assertTrue(script.contains("--bind \"\$R/var/lib/dsh-app/shm\" \"\$R/dev/shm\""))
         assertTrue(script.contains("--bind /system \"\$R/system\""))

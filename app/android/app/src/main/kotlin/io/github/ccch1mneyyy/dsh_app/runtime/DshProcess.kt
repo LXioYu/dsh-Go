@@ -96,7 +96,7 @@ class DshProcess(
      * [binds] are extra proot `-b host:guest` mounts, inserted before the guest command.
      * [safe] boots the rescue profile instead of `web` (see [SafeMode.profileArg]).
      */
-    fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, chrootEngine: Boolean = false, chrootFailed: Boolean = false, onLaunchMethod: ((Boolean) -> Unit)? = null) {
+    fun start(guestEnv: Map<String, String>, binds: List<String> = emptyList(), safe: Boolean = false, phone: Boolean = false, directEngine: Boolean = false, directFailed: Boolean = false, searchOverlay: Boolean = false, authOverlay: Boolean = false, speechOverlay: Boolean = false, tawcEngine: Boolean = false, tawcFailed: Boolean = false, chrootEngine: Boolean = false, chrootFailed: Boolean = false, onLaunchMethod: ((Boolean, String) -> Unit)? = null) {
         check(process == null) { "already started" }
         // chroot runs the same rootfs, so Direct's fake-hard-link tidying applies to it as well.
         val chrootWanted = chrootEngine && !safe
@@ -262,7 +262,7 @@ class DshProcess(
             listener.onExit(this, 0, true)
             return
         }
-        onLaunchMethod?.invoke(direct)
+        onLaunchMethod?.invoke(direct, if (chroot) "chroot" else if (direct) "direct" else "proot")
         if (tawcPlan != null) tawcLaunchAttempted = true
         if (chrootPlan != null) chrootLaunchAttempted = true
         val p = builder.start()

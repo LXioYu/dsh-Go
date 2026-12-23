@@ -164,6 +164,9 @@ object ChrootLaunch {
         for ((name, numbers) in DEVICES) {
             appendLine("/system/bin/mknod \"\$R/dev/$name\" c $numbers || fail devnode")
         }
+        // mknod lands 0600 root-owned on a fresh tmpfs; the guest runs as the app UID and
+        // Node/libuv opens /dev/null for child stdio, so hand the nodes over like proot does.
+        appendLine("chmod 666 " + DEVICES.joinToString(" ") { "\"\$R/dev/${it.first}\"" } + " || fail devnode")
         for ((link, target) in listOf("fd" to "/proc/self/fd", "stdin" to "/proc/self/fd/0",
             "stdout" to "/proc/self/fd/1", "stderr" to "/proc/self/fd/2")) {
             appendLine("ln -sfn $target \"\$R/dev/$link\" || fail link")

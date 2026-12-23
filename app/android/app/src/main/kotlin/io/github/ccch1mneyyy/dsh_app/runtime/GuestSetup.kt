@@ -141,6 +141,10 @@ object GuestSetup {
     private const val STORAGE_UNAVAILABLE_EN = "User files such as phone photos and downloads are not in this environment and cannot be seen here; if access is needed, ask the user to turn on \"Access phone files\" in the App's settings."
     private const val DIRECT_ENVIRONMENT_FROM_EN = "Ubuntu 24.04 environment (proot, no root required)"
     private const val DIRECT_ENVIRONMENT_TO_EN = "Ubuntu 24.04 runtime environment (the engine starts directly; bash/git/python/apt tools still run through proot)"
+    private const val CHROOT_ENVIRONMENT_FROM_EN = "Ubuntu 24.04 environment (proot, no root required)"
+    private const val CHROOT_ENVIRONMENT_TO_EN = "Ubuntu 24.04 environment (chroot into the real root filesystem through root; bash/git/python/apt run natively)"
+    private const val CHROOT_ENVIRONMENT_FROM_ZH = "Ubuntu 24.04 环境里（proot，免 Root）"
+    private const val CHROOT_ENVIRONMENT_TO_ZH = "Ubuntu 24.04 环境里（chroot，经 Root 进入真实根文件系统，bash/git/python/apt 都原生运行）"
     private const val DIRECT_PATH_NOTE_EN = "\n- File tools, session directories, @ references, AGENTS, and skills use the same full absolute path; that path is also visible under the same name in the shell. Legacy `/root` paths remain available to file tools. Shell output is not rewritten; do not remove path prefixes.\n"
 
     /** Where the engine's agent finds that snapshot, inside the guest. */
@@ -170,6 +174,7 @@ object GuestSetup {
         phoneControl: Boolean = false,
         visualReplies: Boolean = true,
         directEngine: Boolean = false,
+        chrootEngine: Boolean = false,
         nativeLocale: String = "zh-CN",
     ) {
         try {
@@ -194,6 +199,10 @@ object GuestSetup {
                     "\n- 文件工具、会话目录、@ 引用、AGENTS 和 skills 使用同一个完整绝对路径；该路径在 shell 内也同名可见。旧的 `/root` 路径仍可用于文件工具。shell 的输出不改写，不要删除路径的前缀。\n"
                 }
                 directInstructions.replace("`/root/workspace`", "`${rootfs.canonicalPath}/root/workspace`") + pathNote
+            } else if (chrootEngine) {
+                // A real chroot keeps guest paths: only the launcher differs from proot.
+                if (english) instructions.replace(CHROOT_ENVIRONMENT_FROM_EN, CHROOT_ENVIRONMENT_TO_EN)
+                else instructions.replace(CHROOT_ENVIRONMENT_FROM_ZH, CHROOT_ENVIRONMENT_TO_ZH)
             } else instructions
             val text = environment.replace(
                 "{STORAGE_LINE}",

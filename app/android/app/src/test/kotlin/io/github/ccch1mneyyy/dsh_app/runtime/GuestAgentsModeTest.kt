@@ -353,6 +353,33 @@ class GuestAgentsModeTest {
         } finally { root.deleteRecursively() }
     }
 
+    @Test fun chrootLaunchTellsTheAgentItRunsUnderChroot() {
+        val root = kotlin.io.path.createTempDirectory("agents-chroot").toFile()
+        try {
+            val file = File(root, "root/.dsh/AGENTS.md")
+            GuestSetup.writeAgentsMd(root, phoneStorage = true)
+            val proot = file.readText()
+            assertTrue(proot.contains("Ubuntu 24.04 环境里（proot，免 Root）"))
+
+            GuestSetup.writeAgentsMd(root, phoneStorage = true, chrootEngine = true)
+            val chroot = file.readText()
+            assertTrue(chroot.contains("Ubuntu 24.04 环境里（chroot，经 Root 进入真实根文件系统"))
+            assertFalse(chroot.contains("proot，免 Root"))
+            assertFalse(chroot.contains("bash/git/python/apt 工具仍经 proot"))
+            // A real chroot keeps guest paths, unlike Direct's host paths.
+            assertTrue(chroot.contains("`/root/workspace`"))
+            assertTrue(chroot.contains("`\$DSH_HOME/dsh-app/diagnostics.md`"))
+
+            GuestSetup.writeAgentsMd(root, phoneStorage = true, chrootEngine = true, nativeLocale = "en")
+            val english = file.readText()
+            assertTrue(english.contains("Ubuntu 24.04 environment (chroot into the real root filesystem through root"))
+            assertFalse(english.contains("proot, no root required"))
+
+            GuestSetup.writeAgentsMd(root, phoneStorage = true)
+            assertEquals(proot, file.readText())
+        } finally { root.deleteRecursively() }
+    }
+
     @Test fun diagnosticsSnapshotIsWrittenWhereTheEngineCanReadIt() {
         val root = kotlin.io.path.createTempDirectory("agents-write").toFile()
         try {
