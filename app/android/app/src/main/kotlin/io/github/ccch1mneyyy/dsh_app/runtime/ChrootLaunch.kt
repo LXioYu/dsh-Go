@@ -139,6 +139,9 @@ object ChrootLaunch {
         return Plan(command(runtimeDir, su), host, script(rootPath, uid, groups, storage, guestEnv, guestCommand))
     }
 
+    /** Script file the sweep is written to (beside the rootfs). */
+    fun reapScriptFile(runtimeDir: File): File = File(runtimeDir, "reap-leftovers.sh")
+
     /**
      * Root-side sweep run before every start (its script is passed to `su -c`). The engine runs
      * under `su` (the su domain), so the app's own uid sweep cannot read its /proc entries and
@@ -147,9 +150,6 @@ object ChrootLaunch {
      * environment and kill this rootfs' engine (`lib/bin.js`) only. Only processes of the app's
      * own [uid] are killed (other app instances in a VM share the path). Prints the number killed.
      */
-    /** Written before every start: kills the guest processes an earlier launch left behind. */
-    fun reapScriptFile(runtimeDir: File): File = File(runtimeDir, "reap-leftovers.sh")
-
     fun reapScript(rootPath: String, uid: Int): String = """
         |R=${quote(rootPath)}
 |U=$uid
