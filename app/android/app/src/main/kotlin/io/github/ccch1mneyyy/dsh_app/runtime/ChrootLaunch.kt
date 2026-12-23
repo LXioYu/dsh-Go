@@ -38,7 +38,7 @@ object ChrootLaunch {
     /** Guest paths the launcher binds over inside the rootfs (host sees the host, not the rootfs). */
     private val FIXED_GUEST = listOf(
         "/dev", "/proc", "/dev/fd", "/dev/stdin", "/dev/stdout", "/dev/stderr",
-        "/dev/shm", "/dev/random", "/sys", "/sys/fs/selinux", "/system", "/apex",
+        "/dev/shm", "/sys", "/sys/fs/selinux", "/system", "/apex",
     )
 
     class Unsupported(reason: String) : IllegalArgumentException("chroot: unsupported launch ($reason)")
@@ -97,7 +97,7 @@ object ChrootLaunch {
         return targets
     }
 
-    /** Every guest path a chroot or PRoot launch binds over, for hard-link lease checks. */
+    /** Every guest path the launch binds over, for hard-link lease checks. */
     fun guestBinds(rootPath: String, binds: List<String>): List<String> =
         FIXED_GUEST + bindsTargets(binds)
 
@@ -179,7 +179,8 @@ object ChrootLaunch {
             "stdout" to "/proc/self/fd/1", "stderr" to "/proc/self/fd/2")) {
             appendLine("ln -sfn $target \"\$R/dev/$link\" || fail link")
         }
-        appendLine("\$M --bind /dev/urandom \"\$R/dev/random\" || fail random")
+        // No /dev node binds: toybox mount only autodetects a bind for file-on-file or
+        // dir-on-dir; any other source goes through losetup and fails the whole launch.
         appendLine("\$M --bind \"\$R/var/lib/dsh-app/shm\" \"\$R/dev/shm\" || fail shm")
         appendLine("\$M --rbind /proc \"\$R/proc\" || fail proc")
         appendLine("\$M --rbind /sys \"\$R/sys\" || fail sys")

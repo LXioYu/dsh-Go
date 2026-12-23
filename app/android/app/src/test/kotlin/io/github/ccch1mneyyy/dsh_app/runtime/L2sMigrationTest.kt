@@ -652,6 +652,6 @@ class L2sMigrationTest {
 
     private companion object {
         /** The guest sides of the runtime manifest's binds. */
-        val BINDS = listOf("/dev", "/dev/random", "/proc", "/dev/fd", "/sys", "/sys/fs/selinux", "/dev/shm", "/system", "/apex")
+        val BINDS = listOf("/dev", "/proc", "/dev/fd", "/sys", "/sys/fs/selinux", "/dev/shm", "/system", "/apex")
     }
 }

@@ -45,6 +45,9 @@ class ChrootLaunchTest {
         assertTrue(script.contains("\"\$R/dev/ptmx\" || fail devnode"))
         assertTrue(script.contains("ln -sfn /proc/self/fd \"\$R/dev/fd\""))
         assertTrue(script.contains("--bind \"\$R/var/lib/dsh-app/shm\" \"\$R/dev/shm\""))
+        // toybox mount autodetects --bind only for file-on-file or dir-on-dir: a char device
+        // source fell back to losetup and failed the whole launch (exit 97).
+        assertFalse(script.contains("--bind /dev/urandom"))
         assertTrue(script.contains("--bind /system \"\$R/system\""))
         assertTrue(script.contains("--bind /apex \"\$R/apex\""))
         assertTrue(script.contains("exec /system/bin/chroot \"\$R\" /usr/bin/setpriv --reuid=10403 --regid=10403 --groups=1077,3001 -- /usr/bin/env -i"))
