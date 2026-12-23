@@ -103,6 +103,17 @@ class ChrootLaunchTest {
         }
     }
 
+    @Test fun staleEngineSweepTargetsOnlyThisRootfs() {
+        val script = ChrootLaunch.reapScript(root)
+        assertTrue(script.contains("R='$root'"))
+        // Ownership comes from the rootfs marker every guest process carries, never from the name.
+        assertTrue(script.contains("grep -qx \"DSH_GO_RUNTIME_ROOT=\$R\""))
+        // Only the engine itself is killed: the forced-stop leftover holds the fixed port.
+        assertTrue(script.contains("*'/lib/bin.js'*) /system/bin/kill -9"))
+        assertTrue(script.endsWith("echo \"\$n\"\n"))
+        assertEquals(File("$runtime/reap-leftovers.sh"), ChrootLaunch.reapScriptFile(File(runtime)))
+    }
+
     @Test fun identityReadsTheAppUidAndGroups() {
         val status = "Name:\tapp\nUid:\t10403\t10403\t10403\t10403\nGroups:\t1077 3001 3002 \n"
         assertEquals(10403 to listOf(1077, 3001, 3002), ChrootLaunch.identity(status))

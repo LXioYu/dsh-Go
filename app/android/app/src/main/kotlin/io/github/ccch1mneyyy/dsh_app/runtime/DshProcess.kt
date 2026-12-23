@@ -97,8 +97,12 @@ class DshProcess(
         val pidFile = File(rootfs, "tmp/dsh-web.pid")
         pidFile.delete() // also removes a stale/dangling symlink; never reuse a previous run's PID
         check(!java.nio.file.Files.exists(pidFile.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS)) { "cannot remove stale runtime pid file" }
-        port = pickPort()
         val rootPath = rootfs.canonicalPath
+        // The port is fixed at DEFAULT_PORT. A force-stop leaves the old engine running (it is in
+        // the su domain, so reapStrays cannot see it); it still holds the port, so kill it first.
+        reapLeftovers(rootPath)
+        port = DEFAULT_PORT
+        check(waitPortFree(port)) { "port $port is still in use; stop whatever holds it and retry" }
         // Old PRoot/tawcroot launches left fake hard links no other launcher can read: turn them
         // into real files before chroot enters the tree.
         if (L2sMigration.pending(rootfs)) tidyLinks(binds)
@@ -406,6 +410,51 @@ class DshProcess(
         }
     }
 
+    /**
+     * Kills guest processes left over from an earlier launch of this rootfs. The engine runs under
+     * `su` (the su domain), so [reapStrays] cannot read its `/proc` entries and never signals it:
+     * after a force-stop the stale engine keeps listening on the fixed port. Root can see them, so
+     * match the rootfs marker every guest process carries in its environment.
+     */
+    private fun reapLeftovers(rootPath: String) {
+        val su = ChrootLaunch.findSu() ?: return
+        val runtimeDir = File(rootPath).parentFile ?: return
+        val script = ChrootLaunch.reapScriptFile(runtimeDir)
+        script.writeText(ChrootLaunch.reapScript(rootPath))
+        script.setReadable(true, false)
+        val killed = try {
+            val p = ProcessBuilder(su, "-c", "exec /system/bin/sh ${ChrootLaunch.quote(script.absolutePath)}")
+                .redirectErrorStream(true).start()
+            val out = p.inputStream.bufferedReader().use { it.readText() }
+            if (!p.waitFor(15, TimeUnit.SECONDS)) {
+                p.destroyForcibly()
+                listener.onLog("[dsh-app] stale engine sweep timed out", "system")
+                return
+            }
+            out.lineSequence().map { it.trim() }.lastOrNull { it.toIntOrNull() != null }?.toIntOrNull() ?: 0
+        } catch (e: Exception) {
+            listener.onLog("[dsh-app] stale engine sweep failed (${e.javaClass.simpleName}: ${e.message})", "system")
+            return
+        }
+        if (killed > 0) listener.onLog("[dsh-app] stopped $killed stale engine process(es) from an earlier launch", "system")
+    }
+
+    /** Waits until [port] can be bound again, so the fixed port becomes usable after a stop. */
+    private fun waitPortFree(port: Int, millis: Long = 5_000L): Boolean {
+        val deadline = System.nanoTime() + millis * 1_000_000L
+        while (true) {
+            val free = try {
+                ServerSocket(port, 1, InetAddress.getByName("127.0.0.1")).close()
+                true
+            } catch (_: Exception) {
+                false
+            }
+            if (free) return true
+            if (System.nanoTime() >= deadline) return false
+            Thread.sleep(50)
+        }
+    }
+
     /** Reads only this app's uid. Environment values are used for ownership, never logged. */
     private val processReader = object : RuntimeProcessReader {
         override fun pids(): List<Int> = (File("/proc").listFiles() ?: throw IOException("cannot enumerate /proc"))
@@ -492,16 +541,6 @@ class DshProcess(
             false
         }
 
-        fun pickPort(): Int {
-            for (candidate in DEFAULT_PORT..DEFAULT_PORT + 20) {
-                try {
-                    ServerSocket(candidate, 1, InetAddress.getByName("127.0.0.1")).close()
-                    return candidate
-                } catch (_: Exception) {
-                }
-            }
-            return ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
-        }
     }
 }
 

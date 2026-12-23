@@ -139,6 +139,29 @@ object ChrootLaunch {
         return Plan(command(runtimeDir, su), host, script(rootPath, uid, groups, storage, guestEnv, guestCommand))
     }
 
+    /**
+     * Root-side sweep run before every start (its script is passed to `su -c`). The engine runs
+     * under `su` (the su domain), so the app's own uid sweep cannot read its /proc entries and
+     * never signals it: after a force-stop the stale engine keeps listening on the fixed port.
+     * Root sees those processes, so match the rootfs marker every guest process carries in its
+     * environment and kill this rootfs' engine (`lib/bin.js`) only. Prints the number killed.
+     */
+    /** Written before every start: kills the guest processes an earlier launch left behind. */
+    fun reapScriptFile(runtimeDir: File): File = File(runtimeDir, "reap-leftovers.sh")
+
+    fun reapScript(rootPath: String): String = """
+        |R=${quote(rootPath)}
+|n=0
+|for d in /proc/[0-9]*; do
+|  [ -r "${'$'}d/environ" ] || continue
+|  /system/bin/tr '\0' '\n' < "${'$'}d/environ" 2>/dev/null | /system/bin/grep -qx "DSH_GO_RUNTIME_ROOT=${'$'}R" || continue
+|  case "${'$'}(/system/bin/tr '\0' ' ' < "${'$'}d/cmdline" 2>/dev/null)" in
+|    *'/lib/bin.js'*) /system/bin/kill -9 "${'$'}{d#/proc/}" 2>/dev/null && n=${'$'}((n+1)) ;;
+|  esac
+|done
+|echo "${'$'}n"
+""".trimMargin()
+
     private fun absolutePath(value: String): Boolean =
         value.startsWith('/') && value != "/" &&
             value.none { it == ':' || it == '\n' || it == '\u0000' } &&

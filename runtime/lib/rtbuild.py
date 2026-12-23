@@ -1774,7 +1774,7 @@ def launch_template():
         "env": env,
         "placeholders": {
             "{ROOTFS}": "filesDir/runtime/rootfs",
-            "{PORT}": "loopback port chosen by the app",
+            "{PORT}": "fixed loopback port the app always uses (3080)",
             "{GUEST_ENV}": "standalone element -> zero or more KEY=VALUE from the app "
                            "(DEEPSEEK_API_KEY, TZ, ...); later assignments override the fixed ones",
         },
