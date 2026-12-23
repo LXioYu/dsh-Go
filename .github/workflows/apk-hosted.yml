@@ -64,6 +64,11 @@ jobs:
           python3 -I runtime/tawcroot/build.py
           python3 -I runtime/root-pty/build.py
       - name: Build release APK
+        # The 2.5 GB daemon heap in gradle.properties runs out while zipflinger
+        # deflates libapp.so (~68 MB): java.lang.OutOfMemoryError: Java heap space
+        # in :app:packageArm64Release. The hosted runner has 16 GB.
+        env:
+          GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1024m -XX:ReservedCodeCacheSize=512m
         run: tooling/build-apk.sh --no-companion --build-name 2.3.2-chroot
       - name: Package failure diagnostics
         if: failure()
