@@ -15,6 +15,10 @@ on:
   schedule:
     - cron: '7,37 * * * *'
   workflow_dispatch:
+  # Triggered by LXioYu/dsh-Go-chroot, whose scheduled runs fire reliably; a
+  # fork's own schedule is throttled by GitHub.
+  repository_dispatch:
+    types: [sync-upstream]
 
 permissions:
   contents: write
