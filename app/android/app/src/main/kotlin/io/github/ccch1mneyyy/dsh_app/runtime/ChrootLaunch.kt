@@ -156,7 +156,7 @@ object ChrootLaunch {
 |n=0
 |for d in /proc/[0-9]*; do
 |  [ -r "${'$'}d/environ" ] || continue
-|  [ "${'$'}(/system/bin/stat -c %u "${'$'}d" 2>/dev/null)" = "$U" ] || continue
+|  [ "${'$'}(/system/bin/stat -c %u "${'$'}d" 2>/dev/null)" = "${'$'}U" ] || continue
 |  /system/bin/tr '\0' '\n' < "${'$'}d/environ" 2>/dev/null | /system/bin/grep -qx "DSH_GO_RUNTIME_ROOT=${'$'}R" || continue
 |  case "${'$'}(/system/bin/tr '\0' ' ' < "${'$'}d/cmdline" 2>/dev/null)" in
 |    *'/lib/bin.js'*) /system/bin/kill -9 "${'$'}{d#/proc/}" 2>/dev/null && n=${'$'}((n+1)) ;;
