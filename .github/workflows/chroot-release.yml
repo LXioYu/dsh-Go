@@ -10,8 +10,10 @@
 name: Chroot Release APK
 
 on:
+  # Every half hour, offset from the top of the hour: GitHub drops or delays
+  # scheduled runs queued at :00 under load.
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '7,37 * * * *'
   workflow_dispatch:
 
 permissions:
