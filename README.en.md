@@ -199,9 +199,29 @@ Pushing/merging into `chroot` builds and publishes automatically:
 
 ### Differences from upstream
 
-- **Chosen channels stay kept (Android Shell / 不打扰模式)**: after picking a channel (Root / Shizuku / Sui / self-ADB), it stays kept; every app open and reboot reconnects it without tapping connect. Turning the keep switch off or switching the channel to off is the only way to stop it.
-- **Root keeps 不打扰模式 working on a locked screen**: while the phone is locked a background-screen task keeps running and screen-off no longer interrupts it; the main screen and screen handoff still refuse while locked, as before.
-- **Android Shell reconnects its chosen channel**: opening the app reconnects the last chosen channel (Root, Shizuku); ADB stays manual because it needs a port you type.
+**1. 不打扰模式: the chosen channel stays kept, and app open reconnects it**
+
+- After picking a channel (Root / Shizuku / Sui / self-ADB), it stays kept; every app open and reboot reconnects it without tapping connect.
+- Turning the keep switch off, or switching the channel to off, is the only way to stop it.
+- While kept, a drop reconnects by itself.
+- The "使用条件" copy changed too: Root says the locked screen still works, and the restart line says it reconnects when locked or lit.
+
+**2. Root keeps 不打扰模式 working on a locked screen**
+
+- While the phone is locked, a background-screen task keeps running and screen-off no longer interrupts it; the lock no longer blocks the background screen.
+- The main screen and screen handoff still refuse while locked, as before — your real screen is never touched.
+- Non-Root channels (Shizuku / self-ADB) are unchanged: screen-off stops them.
+
+**3. Android Shell: the chosen channel connects by itself**
+
+- Opening the app reconnects the last chosen channel (Root, Shizuku).
+- A failed connect is not retried in a loop; it retries on the next app open, and the Android Shell page also retries once when opened.
+- ADB stays manual because it needs a port you type.
+
+**4. Other**
+
+- The same copy is updated in six languages (简体中文 / English / 日本語 / 한국어 / Русский / Español).
+- Matching automated tests were added.
 
 ## Install
 
