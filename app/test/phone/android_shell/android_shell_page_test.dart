@@ -1,10 +1,7 @@
 import 'dart:async';
 
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/phone_state.dart';
-import 'package:dsh_app/state/plugins_state.dart' show localSafeModeProvider;
-import 'package:dsh_app/state/root_state.dart';
 import 'package:dsh_app/ui/common/app_sheet.dart';
 import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/common/risk_notice.dart';
@@ -68,21 +65,6 @@ Future<void> _tap(WidgetTester tester, String key) async {
 }
 
 Switch _switch(WidgetTester tester) => tester.widget(find.byKey(const ValueKey('android-shell-enable')));
-
-class _Gate extends LocalRootController {
-  _Gate(this.unlocked);
-
-  final bool unlocked;
-
-  @override
-  RootGateStatus? build() => RootGateStatus(unlocked: unlocked, revision: 1);
-}
-
-List<Override> _root({required bool unlocked}) => [
-  operatingSystemProvider.overrideWithValue('android'),
-  localSafeModeProvider.overrideWithValue(false),
-  localRootStateProvider.overrideWith(() => _Gate(unlocked)),
-];
 
 Map<String, Object?> _rootStatus({
   bool enabled = false,
@@ -460,8 +442,13 @@ void main() {
   });
 
   group('root backend', () {
-    testWidgets('hidden while Root is locked, even when the native side lists it', (tester) async {
+    testWidgets('shown whenever the phone has a usable su, no plugin gate', (tester) async {
       await _pump(tester, native: ShellNative(status: _rootStatus()));
+      expect(find.byKey(const ValueKey('android-shell-backend-root')), findsOneWidget);
+    });
+
+    testWidgets('hidden while the phone has no usable su', (tester) async {
+      await _pump(tester, native: ShellNative(status: _rootStatus(available: false, reasonCode: 'disabled')));
       expect(find.byKey(const ValueKey('android-shell-backend-shizuku')), findsOneWidget);
       expect(find.byKey(const ValueKey('android-shell-backend-adb')), findsOneWidget);
       expect(find.byKey(const ValueKey('android-shell-backend-root')), findsNothing);
@@ -469,7 +456,7 @@ void main() {
     });
 
     testWidgets('unlocked: a third choice, switching to it is a high-risk confirmation', (tester) async {
-      final native = await _pump(tester, native: ShellNative(status: _rootStatus()), overrides: _root(unlocked: true));
+      final native = await _pump(tester, native: ShellNative(status: _rootStatus()), );
       await _tap(tester, 'android-shell-backend-root');
       expect(find.text(appL10n.androidShellRootRiskTitle), findsOneWidget);
       expect(find.byKey(const ValueKey('risk-silence')), findsNothing);
@@ -482,7 +469,7 @@ void main() {
     });
 
     testWidgets('declining the notice keeps the backend', (tester) async {
-      final native = await _pump(tester, native: ShellNative(status: _rootStatus()), overrides: _root(unlocked: true));
+      final native = await _pump(tester, native: ShellNative(status: _rootStatus()), );
       await _tap(tester, 'android-shell-backend-root');
       await tester.tap(find.descendant(of: find.byType(SheetHeader), matching: find.byType(SheetIconButton)));
       await tester.pumpAndSettle();

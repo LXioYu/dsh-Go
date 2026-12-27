@@ -133,10 +133,9 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
         return const AndroidShellResult(false, errorCode: 'disabled');
       }
     }
-    // Turning off a Root selection left behind by a removed plugin falls back
-    // to Shizuku so the switch always shuts cleanly even while Root is locked.
-    final rootUnlocked = ref.read(localRootUnlockedProvider) && _status.root.available;
-    final backend = !enabled && _status.backend == AndroidShellBackend.root && !rootUnlocked
+    // Turning off a Root selection left behind by a missing su falls back to
+    // Shizuku so the switch always shuts cleanly even while Root is unavailable.
+    final backend = !enabled && _status.backend == AndroidShellBackend.root && !_status.root.available
         ? AndroidShellBackend.shizuku
         : _status.backend;
     return _channel.configure(enabled: enabled, backend: backend);
@@ -220,18 +219,19 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     final output = _status.limits['maxOutputBytes'];
     final backend = _status.backend;
     final shizuku = backend == AndroidShellBackend.shizuku;
-    final rootUnlocked = ref.watch(localRootUnlockedProvider);
-    // Root is offered only while unlocked; a Root selection left behind by a
-    // removed plugin shows why it stopped and switches back from here.
+    // The native side is the only judge of Root: a working `su` (what the
+    // chroot launch needs anyway) is enough, no plugin required. A Root
+    // selection left behind when su disappeared shows why and switches back.
+    final rootAvailable = _status.root.available;
     final backends = [
       AndroidShellBackend.shizuku,
       AndroidShellBackend.adb,
-      if (rootUnlocked && _status.root.available) AndroidShellBackend.root,
+      if (rootAvailable) AndroidShellBackend.root,
     ];
     final setUp = switch (backend) {
       AndroidShellBackend.shizuku => _status.shizuku.granted,
       AndroidShellBackend.adb => _status.adb.paired,
-      AndroidShellBackend.root => rootUnlocked && _status.root.available,
+      AndroidShellBackend.root => rootAvailable,
     };
     final authorize = ListPageRow(
       key: const ValueKey('android-shell-authorize'),
