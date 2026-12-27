@@ -116,6 +116,25 @@
 - **手机操控**：按需开启本机辅助操作（Android 无障碍 / Shizuku、iOS CoreDevice / XCTest、鸿蒙系统操作），密码、支付等敏感界面默认拦截交还本人。
 - **分享、酒馆和六国语言**：支持分享卡、端到端加密对话回放链接、内置 SillyTavern 兼容**酒馆**，界面原生支持 English、简体中文、日本語、Русский、한국어 和 Español。
 
+## 本仓库的 chroot 版本
+
+这个仓库是 [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go) 的 chroot 分支发布版，Android 版只通过 **chroot** 启动本机引擎（需要已 Root 的手机），并带以下改动：
+
+### 自动构建
+
+推送/合并到 `chroot` 分支后，GitHub Actions 会自动构建并发布：
+
+- 工作流：`.github/workflows/chroot-release.yml`（`Chroot Release APK`）
+- 触发：每 30 分钟（每小时 07 分、37 分）自动同步上游 `main` 并合并进 `chroot`，有变化就重新构建；也可以手动 `gh workflow run chroot-release.yml` 立即构建
+- 产物：Release `chroot-v<版本>-<构建号>`，包含 `dsh-go-<版本>-chroot-arm64.apk`、`SHA256SUMS`、`update.json`（应用内更新用）
+- 应用内「检查更新」读的就是这条 Release，所以不需要再手动装 APK
+
+### 与上游的差异
+
+- **Android Shell / 不打扰模式选通道后自动保持**：在「不打扰模式」里选中一个通道（Root / Shizuku / Sui / 自连 ADB）后，它默认保持；之后每次打开 App、重启手机都会自动重连，不必再手动点连接。只有把「保持」开关关掉或通道切到关闭，才停止自动重连。
+- **Root 通道下锁屏也能用不打扰模式**：锁屏期间，后台屏的任务照常执行，熄屏不再中断；主屏（真实屏幕）和屏幕接力仍按原规则在锁屏时拒绝。
+- **Android Shell 选通道后自动连接**：打开 App 时自动连上次选好的通道（Root、Shizuku）；ADB 需要手输端口，保持手动。
+
 ## 安装
 
 - **Android（8.0+）**：在 [GitHub Releases](https://github.com/ccch1mneyyy/dsh-go/releases/latest) 或[官网下载页](https://go.chimneys.ai/download)下 `arm64` APK（支持应用内更新）。

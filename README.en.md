@@ -184,6 +184,25 @@ DSH Go is an unofficial community mobile client built on [DeepSeek Harness](http
 
 See the [user guide](docs/guide/README.md) ([HarmonyOS guide](docs/guide/harmony/README.md)) for full details and per-platform notes.
 
+## This repository's chroot build
+
+This repository is the chroot-branch release of [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go): the Android app starts its local engine **only through chroot** (a rooted phone is required) and carries these changes:
+
+### Automatic builds
+
+Pushing/merging into `chroot` builds and publishes automatically:
+
+- Workflow: `.github/workflows/chroot-release.yml` (`Chroot Release APK`)
+- Trigger: every 30 minutes (at minute 07 and 37) it syncs upstream `main`, merges it into `chroot`, and rebuilds when something changed; run `gh workflow run chroot-release.yml` to build right away
+- Artifacts: release `chroot-v<version>-<build>` with `dsh-go-<version>-chroot-arm64.apk`, `SHA256SUMS` and `update.json` (used by the in-app updater)
+- The in-app check for updates reads these releases, so you never have to install an APK by hand
+
+### Differences from upstream
+
+- **Chosen channels stay kept (Android Shell / 不打扰模式)**: after picking a channel (Root / Shizuku / Sui / self-ADB), it stays kept; every app open and reboot reconnects it without tapping connect. Turning the keep switch off or switching the channel to off is the only way to stop it.
+- **Root keeps 不打扰模式 working on a locked screen**: while the phone is locked a background-screen task keeps running and screen-off no longer interrupts it; the main screen and screen handoff still refuse while locked, as before.
+- **Android Shell reconnects its chosen channel**: opening the app reconnects the last chosen channel (Root, Shizuku); ADB stays manual because it needs a port you type.
+
 ## Install
 
 - **Android** (8.0 / API 26+): download the `arm64` APK from [GitHub Releases](https://github.com/ccch1mneyyy/dsh-go/releases/latest) or the [download page](https://go.chimneys.ai/download). Supports in-app updates (distributed via APK sideloading, not Google Play).
