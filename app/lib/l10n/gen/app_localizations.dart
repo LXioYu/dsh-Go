@@ -7795,6 +7795,60 @@ abstract class L10n {
   /// **'未能确认操作结果。先核实结果；已派发的命令不要自动重试。'**
   String get androidShellErrorUnknown;
 
+  /// No description provided for @androidShellConfirmMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'命令确认方式'**
+  String get androidShellConfirmMode;
+
+  /// No description provided for @androidShellConfirmAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动确认'**
+  String get androidShellConfirmAsk;
+
+  /// No description provided for @androidShellConfirmAskHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'每条命令都弹窗问你'**
+  String get androidShellConfirmAskHint;
+
+  /// No description provided for @androidShellConfirmAlways.
+  ///
+  /// In zh, this message translates to:
+  /// **'一直同意'**
+  String get androidShellConfirmAlways;
+
+  /// No description provided for @androidShellConfirmAlwaysHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'不再逐条确认，命令直接执行'**
+  String get androidShellConfirmAlwaysHint;
+
+  /// No description provided for @androidShellConfirmNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'命令会修改系统和文件；选「一直同意」后不再逐条确认。'**
+  String get androidShellConfirmNote;
+
+  /// No description provided for @androidShellConfirmAlwaysRiskTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'让命令不再逐条确认？'**
+  String get androidShellConfirmAlwaysRiskTitle;
+
+  /// No description provided for @androidShellConfirmAlwaysRiskBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'AI 发起的 Android 系统命令将直接执行，不再弹窗问你，可能修改系统设置和应用数据。随时可以改回「手动确认」。'**
+  String get androidShellConfirmAlwaysRiskBody;
+
+  /// No description provided for @androidShellConfirmAlwaysRiskAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'一直同意'**
+  String get androidShellConfirmAlwaysRiskAction;
+
   /// No description provided for @androidBackgroundProtectionTitle.
   ///
   /// In zh, this message translates to:
@@ -48872,7 +48926,7 @@ abstract class L10n {
   /// No description provided for @androidShellRootRiskBody.
   ///
   /// In zh, this message translates to:
-  /// **'AI 发起的命令将以 UID 0 执行，能改动任何系统文件。每条命令仍需你确认，但确认前请看清内容。'**
+  /// **'AI 发起的命令将以 UID 0 执行，能改动任何系统文件。确认方式选「手动确认」时每条命令仍需你确认，选「一直同意」则直接执行。'**
   String get androidShellRootRiskBody;
 
   /// No description provided for @androidShellRootRiskAction.
@@ -48908,7 +48962,7 @@ abstract class L10n {
   /// No description provided for @androidShellErrorRootPluginRequired.
   ///
   /// In zh, this message translates to:
-  /// **'Root 插件已停用或卸载。重新启用它，或切回 Shizuku / ADB。'**
+  /// **'手机上没有可用的 Root（su 未授权）。请先在 Root 管理器里给 dsh-Go 授权。'**
   String get androidShellErrorRootPluginRequired;
 
   /// No description provided for @androidShellErrorRootCancelled.
@@ -48926,7 +48980,7 @@ abstract class L10n {
   /// No description provided for @androidShellRootHint.
   ///
   /// In zh, this message translates to:
-  /// **'Root 后端以 UID 0 运行命令，仍需逐条确认；只在 Root 插件启用时可用。'**
+  /// **'Root 后端以 UID 0 运行命令；按上面的确认方式逐条确认或直接执行。手机上的 su 可用就能用。'**
   String get androidShellRootHint;
 
   /// No description provided for @androidShellConnectRoot.
@@ -48938,7 +48992,7 @@ abstract class L10n {
   /// No description provided for @androidShellRootAvailable.
   ///
   /// In zh, this message translates to:
-  /// **'Root 插件已启用'**
+  /// **'Root 已授权/可用'**
   String get androidShellRootAvailable;
 
   /// No description provided for @selfUpdateRoot.

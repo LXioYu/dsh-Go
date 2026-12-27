@@ -4211,6 +4211,33 @@ class L10nZh extends L10n {
   String get androidShellErrorUnknown => '未能确认操作结果。先核实结果；已派发的命令不要自动重试。';
 
   @override
+  String get androidShellConfirmMode => '命令确认方式';
+
+  @override
+  String get androidShellConfirmAsk => '手动确认';
+
+  @override
+  String get androidShellConfirmAskHint => '每条命令都弹窗问你';
+
+  @override
+  String get androidShellConfirmAlways => '一直同意';
+
+  @override
+  String get androidShellConfirmAlwaysHint => '不再逐条确认，命令直接执行';
+
+  @override
+  String get androidShellConfirmNote => '命令会修改系统和文件；选「一直同意」后不再逐条确认。';
+
+  @override
+  String get androidShellConfirmAlwaysRiskTitle => '让命令不再逐条确认？';
+
+  @override
+  String get androidShellConfirmAlwaysRiskBody => 'AI 发起的 Android 系统命令将直接执行，不再弹窗问你，可能修改系统设置和应用数据。随时可以改回「手动确认」。';
+
+  @override
+  String get androidShellConfirmAlwaysRiskAction => '一直同意';
+
+  @override
   String get androidBackgroundProtectionTitle => '增强保活';
 
   @override
@@ -26743,7 +26770,7 @@ class L10nZh extends L10n {
   String get androidShellRootRiskTitle => '让 AI Shell 用 Root 运行命令？';
 
   @override
-  String get androidShellRootRiskBody => 'AI 发起的命令将以 UID 0 执行，能改动任何系统文件。每条命令仍需你确认，但确认前请看清内容。';
+  String get androidShellRootRiskBody => 'AI 发起的命令将以 UID 0 执行，能改动任何系统文件。确认方式选「手动确认」时每条命令仍需你确认，选「一直同意」则直接执行。';
 
   @override
   String get androidShellRootRiskAction => '使用 Root';
@@ -26761,7 +26788,7 @@ class L10nZh extends L10n {
   String get androidShellRootBackend => 'Root';
 
   @override
-  String get androidShellErrorRootPluginRequired => 'Root 插件已停用或卸载。重新启用它，或切回 Shizuku / ADB。';
+  String get androidShellErrorRootPluginRequired => '手机上没有可用的 Root（su 未授权）。请先在 Root 管理器里给 dsh-Go 授权。';
 
   @override
   String get androidShellErrorRootCancelled => 'Root 授权已取消';
@@ -26770,13 +26797,13 @@ class L10nZh extends L10n {
   String get androidShellErrorRootStartFailed => 'Root 通道没有启动，看看 Root 管理器是否已授权';
 
   @override
-  String get androidShellRootHint => 'Root 后端以 UID 0 运行命令，仍需逐条确认；只在 Root 插件启用时可用。';
+  String get androidShellRootHint => 'Root 后端以 UID 0 运行命令；按上面的确认方式逐条确认或直接执行。手机上的 su 可用就能用。';
 
   @override
   String get androidShellConnectRoot => '连接 Root 通道';
 
   @override
-  String get androidShellRootAvailable => 'Root 插件已启用';
+  String get androidShellRootAvailable => 'Root 已授权/可用';
 
   @override
   String get selfUpdateRoot => 'Root';

@@ -151,6 +151,24 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     return _channel.configure(enabled: _status.enabled, backend: backend);
   });
 
+  /// 一直同意 replaces the per-command prompt, so turning it on is confirmed.
+  Future<void> _setConfirmAlways(bool always) => _run(() async {
+    if (always) {
+      final accepted = await confirmRisk(
+        context,
+        RiskNotice(
+          id: 'phone.android-shell.confirm-always',
+          level: RiskLevel.high,
+          title: context.l10n.androidShellConfirmAlwaysRiskTitle,
+          body: context.l10n.androidShellConfirmAlwaysRiskBody,
+          action: context.l10n.androidShellConfirmAlwaysRiskAction,
+        ),
+      );
+      if (!accepted || !mounted) return const AndroidShellResult(true);
+    }
+    return _channel.setConfirmAlways(always: always);
+  });
+
   Future<void> _authorize() =>
       _run(() async => AndroidShellResult(await _channel.requestPermission(), errorCode: 'permissionRequired'));
 
@@ -243,7 +261,10 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     return AppPage.list(
       title: l10n.androidShellTitle,
       children: [
-        PhoneNote(tone: NoteTone.warn, text: l10n.androidShellConfirmationNote),
+        PhoneNote(
+          tone: NoteTone.warn,
+          text: _status.confirmAlways ? l10n.androidShellConfirmNote : l10n.androidShellConfirmationNote,
+        ),
         if (!phone.status.enabled) PhoneNote(text: l10n.androidShellMasterOff),
         ListPageCard(
           margin: _margin,
@@ -301,6 +322,27 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
                     AndroidShellBackend.root => l10n.androidShellRootBackend,
                   },
                   onTap: !canSetup || backend == option ? null : () => unawaited(_selectBackend(option)),
+                ),
+              ),
+          ],
+        ),
+        ListPageCard(
+          margin: _margin,
+          title: l10n.androidShellConfirmMode,
+          children: [
+            for (final always in [false, true])
+              Semantics(
+                selected: _status.confirmAlways == always,
+                inMutuallyExclusiveGroup: true,
+                child: ListPageRow(
+                  key: ValueKey('android-shell-confirm-${always ? 'always' : 'ask'}'),
+                  leading: Icon(_status.confirmAlways == always ? AppIcons.radioOn : AppIcons.radioOff),
+                  title: always ? l10n.androidShellConfirmAlways : l10n.androidShellConfirmAsk,
+                  subtitle: always ? l10n.androidShellConfirmAlwaysHint : l10n.androidShellConfirmAskHint,
+                  subtitleMaxLines: 2,
+                  onTap: !canSetup || _status.confirmAlways == always
+                      ? null
+                      : () => unawaited(_setConfirmAlways(always)),
                 ),
               ),
           ],

@@ -64,5 +64,14 @@
   "androidShellErrorInvalidResponse": "有効なネイティブ状態を受信できませんでした。更新するかアプリをアップデートしてください。",
   "androidShellErrorStopped": "このラウンドは終了または一時停止しています。再度有効化してからお試しください。",
   "androidShellErrorStopFailed": "停止を確認できませんでした。状態を更新して再度停止してください。",
-  "androidShellErrorUnknown": "操作結果を確認できませんでした。先に結果を確認し、送信済みコマンドを自動で再試行しないでください。"
+  "androidShellErrorUnknown": "操作結果を確認できませんでした。先に結果を確認し、送信済みコマンドを自動で再試行しないでください。",
+  "androidShellConfirmMode": "コマンドの確認方法",
+  "androidShellConfirmAsk": "毎回確認",
+  "androidShellConfirmAskHint": "コマンドごとに確認を尋ねます",
+  "androidShellConfirmAlways": "常に同意",
+  "androidShellConfirmAlwaysHint": "確認せずにそのまま実行します",
+  "androidShellConfirmNote": "コマンドはシステム設定やファイルを変更します。「常に同意」では確認しません。",
+  "androidShellConfirmAlwaysRiskTitle": "コマンドごとの確認をやめますか？",
+  "androidShellConfirmAlwaysRiskBody": "AI が始める Android システムコマンドは確認なしで実行され、システム設定やアプリデータを変更する場合があります。いつでも「毎回確認」に戻せます。",
+  "androidShellConfirmAlwaysRiskAction": "常に同意"
 }

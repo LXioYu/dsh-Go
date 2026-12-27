@@ -73,6 +73,7 @@ class AndroidShellStatus {
     this.shizuku = const AndroidShellShizukuStatus(),
     this.adb = const AndroidShellAdbStatus(),
     this.root = const AndroidShellRootStatus(),
+    this.confirmAlways = false,
     this.limits = const {},
   });
 
@@ -97,6 +98,7 @@ class AndroidShellStatus {
       shizuku: AndroidShellShizukuStatus.fromMap(_map(value['shizuku'])),
       adb: AndroidShellAdbStatus.fromMap(_map(value['adb'])),
       root: AndroidShellRootStatus.fromMap(_map(value['root'])),
+      confirmAlways: value['confirmAlways'] == true,
       limits: Map.unmodifiable({
         for (final key in const ['defaultTimeoutMs', 'maxTimeoutMs', 'maxOutputBytes', 'maxCommandBytes'])
           key: ?_nonNegativeInt(limits[key]),
@@ -113,6 +115,9 @@ class AndroidShellStatus {
   final AndroidShellShizukuStatus shizuku;
   final AndroidShellAdbStatus adb;
   final AndroidShellRootStatus root;
+
+  /// 一直同意: commands run without the per-command confirmation.
+  final bool confirmAlways;
   final Map<String, int> limits;
 }
 
@@ -168,6 +173,9 @@ class AndroidShellChannel {
   }
 
   Future<bool> stop() => _bool('androidShellStop');
+
+  Future<AndroidShellResult> setConfirmAlways({required bool always}) =>
+      _result('setAndroidShellConfirm', {'always': always});
 
   bool _validPort(int? port) => port == null || (port >= 1 && port <= 65535);
 

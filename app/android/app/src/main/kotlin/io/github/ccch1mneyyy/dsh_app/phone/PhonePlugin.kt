@@ -1,7 +1,7 @@
 package io.github.ccch1mneyyy.dsh_app.phone
 
 import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
-import io.github.ccch1mneyyy.dsh_app.root.RootAccessGate
+import io.github.ccch1mneyyy.dsh_app.phone.shell.androidShellRootUsable
 import io.github.ccch1mneyyy.dsh_app.R
 import io.github.ccch1mneyyy.dsh_app.phone.background.BackgroundPreview
 import android.app.Activity
@@ -458,7 +458,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                     result.success(mapOf("ok" to false, "errorCode" to "invalidArguments"))
                 } else if (enabled && !control.isEnabled()) {
                     result.success(mapOf("ok" to false, "errorCode" to "disabled"))
-                } else if (enabled && backend == "root" && !RootAccessGate.get(appContext).refresh().unlocked) {
+                } else if (enabled && backend == "root" && !androidShellRootUsable(appContext, refresh = true)) {
                     result.success(mapOf("ok" to false, "errorCode" to "rootPluginRequired"))
                 } else async(result, shortControl = true) { control.shell.configure(enabled, backend!!) }
             }
@@ -480,6 +480,12 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                 else async(result) { control.shell.connect(port) }
             }
             "androidShellStop" -> { control.shell.cancelAll(); result.success(true) }
+            "setAndroidShellConfirm" -> {
+                val args = call.arguments as? Map<*, *>
+                val always = args?.get("always") as? Boolean
+                if (args?.keys != setOf("always") || always == null) result.success(mapOf("ok" to false, "errorCode" to "invalidArguments"))
+                else async(result, shortControl = true) { control.shell.setConfirmAlways(always) }
+            }
             "acknowledgeTaskInterruption" -> async(result) {
                 (call.argument<Any?>("batchToken") as? String)?.let(control::acknowledgeTaskInterruption) == true
             }

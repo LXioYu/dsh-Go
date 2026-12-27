@@ -64,5 +64,14 @@
   "androidShellErrorInvalidResponse": "Не получен корректный статус от системы. Обновите статус или приложение.",
   "androidShellErrorStopped": "Этот сеанс завершён или приостановлен. Включите снова и повторите.",
   "androidShellErrorStopFailed": "Остановка не подтверждена. Обновите статус и повторите остановку.",
-  "androidShellErrorUnknown": "Не удалось подтвердить результат. Сначала проверьте его — не повторяйте отправленную команду автоматически."
+  "androidShellErrorUnknown": "Не удалось подтвердить результат. Сначала проверьте его — не повторяйте отправленную команду автоматически.",
+  "androidShellConfirmMode": "Подтверждение команд",
+  "androidShellConfirmAsk": "Спрашивать каждый раз",
+  "androidShellConfirmAskHint": "Каждая команда сначала спрашивает вас",
+  "androidShellConfirmAlways": "Всегда разрешать",
+  "androidShellConfirmAlwaysHint": "Выполнять команды без вопросов",
+  "androidShellConfirmNote": "Команды меняют системные настройки и файлы; при «Всегда разрешать» они идут без вопросов.",
+  "androidShellConfirmAlwaysRiskTitle": "Перестать спрашивать о каждой команде?",
+  "androidShellConfirmAlwaysRiskBody": "Системные команды Android, которые запустит ИИ, будут выполняться без подтверждения и могут изменить настройки или данные приложений. Вернуться к «Спрашивать каждый раз» можно в любой момент.",
+  "androidShellConfirmAlwaysRiskAction": "Всегда разрешать"
 }

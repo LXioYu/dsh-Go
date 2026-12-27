@@ -416,6 +416,49 @@ void main() {
     }
   });
 
+  group('confirmation mode', () {
+    testWidgets('defaults to 手动确认 and the per-command warning', (tester) async {
+      await _pump(tester);
+      expect(find.text(appL10n.androidShellConfirmMode), findsOneWidget);
+      expect(find.text(appL10n.androidShellConfirmAsk), findsOneWidget);
+      expect(find.text(appL10n.androidShellConfirmAlways), findsOneWidget);
+      expect(find.text(appL10n.androidShellConfirmationNote), findsOneWidget);
+      expect(find.text(appL10n.androidShellConfirmNote), findsNothing);
+    });
+
+    testWidgets('choosing 一直同意 asks first, then tells native and drops the per-command note', (tester) async {
+      final native = await _pump(tester);
+      await _tap(tester, 'android-shell-confirm-always');
+      expect(find.text(appL10n.androidShellConfirmAlwaysRiskTitle), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('risk-confirm')));
+      await tester.pumpAndSettle();
+      expect(native.callsOf('setAndroidShellConfirm').single.arguments, {'always': true});
+      expect(find.text(appL10n.androidShellConfirmNote), findsOneWidget);
+      expect(find.text(appL10n.androidShellConfirmationNote), findsNothing);
+    });
+
+    testWidgets('declining the notice keeps 手动确认', (tester) async {
+      final native = await _pump(tester);
+      await _tap(tester, 'android-shell-confirm-always');
+      await tester.tap(find.descendant(of: find.byType(SheetHeader), matching: find.byType(SheetIconButton)));
+      await tester.pumpAndSettle();
+      expect(native.callsOf('setAndroidShellConfirm'), isEmpty);
+      expect(find.text(appL10n.androidShellConfirmationNote), findsOneWidget);
+    });
+
+    testWidgets('a stored 一直同意 shows as selected and can be turned off without a notice', (tester) async {
+      final native = await _pump(
+        tester,
+        native: ShellNative(status: {...shellStatus(enabled: true, ready: true, uid: 2000), 'confirmAlways': true}),
+      );
+      expect(find.text(appL10n.androidShellConfirmNote), findsOneWidget);
+      await _tap(tester, 'android-shell-confirm-ask');
+      expect(find.byType(RiskNoticeSheet), findsNothing);
+      expect(native.callsOf('setAndroidShellConfirm').single.arguments, {'always': false});
+      expect(find.text(appL10n.androidShellConfirmationNote), findsOneWidget);
+    });
+  });
+
   group('root backend', () {
     testWidgets('hidden while Root is locked, even when the native side lists it', (tester) async {
       await _pump(tester, native: ShellNative(status: _rootStatus()));

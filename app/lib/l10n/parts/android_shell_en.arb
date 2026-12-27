@@ -81,5 +81,14 @@
   "androidShellErrorInvalidResponse": "No valid native status was received. Refresh or update the app.",
   "androidShellErrorStopped": "This round has ended or is paused. Turn it on again and retry.",
   "androidShellErrorStopFailed": "Stopping was not confirmed. Refresh the status and retry stopping.",
-  "androidShellErrorUnknown": "The outcome could not be confirmed. Verify it first; never automatically retry a dispatched command."
+  "androidShellErrorUnknown": "The outcome could not be confirmed. Verify it first; never automatically retry a dispatched command.",
+  "androidShellConfirmMode": "Command confirmation",
+  "androidShellConfirmAsk": "Ask every time",
+  "androidShellConfirmAskHint": "Each command prompts you first",
+  "androidShellConfirmAlways": "Always allow",
+  "androidShellConfirmAlwaysHint": "Run commands without asking each time",
+  "androidShellConfirmNote": "Commands can change system settings and files; with Always allow they run without asking.",
+  "androidShellConfirmAlwaysRiskTitle": "Stop asking for each command?",
+  "androidShellConfirmAlwaysRiskBody": "Android system commands the AI starts will run without a prompt and may change system settings or app data. You can switch back to Ask every time whenever you like.",
+  "androidShellConfirmAlwaysRiskAction": "Always allow"
 }

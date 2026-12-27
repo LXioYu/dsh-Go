@@ -64,5 +64,14 @@
   "androidShellErrorInvalidResponse": "No se recibió un estado nativo válido. Actualiza el estado o actualiza la app.",
   "androidShellErrorStopped": "Esta ronda terminó o está en pausa. Vuelve a activarla e inténtalo de nuevo.",
   "androidShellErrorStopFailed": "No se confirmó la detención. Actualiza el estado y vuelve a intentar detener.",
-  "androidShellErrorUnknown": "No se pudo confirmar el resultado. Verifícalo primero y nunca reintentes automáticamente un comando ya enviado."
+  "androidShellErrorUnknown": "No se pudo confirmar el resultado. Verifícalo primero y nunca reintentes automáticamente un comando ya enviado.",
+  "androidShellConfirmMode": "Confirmación de comandos",
+  "androidShellConfirmAsk": "Confirmar siempre",
+  "androidShellConfirmAskHint": "Cada comando te pregunta primero",
+  "androidShellConfirmAlways": "Permitir siempre",
+  "androidShellConfirmAlwaysHint": "Ejecutar sin preguntar cada vez",
+  "androidShellConfirmNote": "Los comandos cambian ajustes y archivos del sistema; con «Permitir siempre» se ejecutan sin preguntar.",
+  "androidShellConfirmAlwaysRiskTitle": "¿Dejar de preguntar por cada comando?",
+  "androidShellConfirmAlwaysRiskBody": "Los comandos de Android que lance la IA se ejecutarán sin confirmación y podrán cambiar ajustes del sistema o datos de apps. Puedes volver a «Confirmar siempre» cuando quieras.",
+  "androidShellConfirmAlwaysRiskAction": "Permitir siempre"
 }

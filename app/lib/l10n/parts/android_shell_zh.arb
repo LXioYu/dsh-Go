@@ -81,5 +81,14 @@
   "androidShellErrorInvalidResponse": "没有收到有效的原生状态，请刷新或更新 App。",
   "androidShellErrorStopped": "本轮已结束或暂停，请重新开启后再试。",
   "androidShellErrorStopFailed": "未确认已停止，请刷新状态并重试停止。",
-  "androidShellErrorUnknown": "未能确认操作结果。先核实结果；已派发的命令不要自动重试。"
+  "androidShellErrorUnknown": "未能确认操作结果。先核实结果；已派发的命令不要自动重试。",
+  "androidShellConfirmMode": "命令确认方式",
+  "androidShellConfirmAsk": "手动确认",
+  "androidShellConfirmAskHint": "每条命令都弹窗问你",
+  "androidShellConfirmAlways": "一直同意",
+  "androidShellConfirmAlwaysHint": "不再逐条确认，命令直接执行",
+  "androidShellConfirmNote": "命令会修改系统和文件；选「一直同意」后不再逐条确认。",
+  "androidShellConfirmAlwaysRiskTitle": "让命令不再逐条确认？",
+  "androidShellConfirmAlwaysRiskBody": "AI 发起的 Android 系统命令将直接执行，不再弹窗问你，可能修改系统设置和应用数据。随时可以改回「手动确认」。",
+  "androidShellConfirmAlwaysRiskAction": "一直同意"
 }

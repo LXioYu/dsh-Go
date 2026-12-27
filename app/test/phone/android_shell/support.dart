@@ -64,6 +64,11 @@ class ShellNative {
         return {'ok': true};
       case 'androidShellStop':
         return true;
+      case 'setAndroidShellConfirm':
+        final args = call.arguments as Map;
+        status = {...status, 'confirmAlways': args['always'] == true};
+        return {'ok': true};
+
       default:
         throw MissingPluginException(call.method);
     }

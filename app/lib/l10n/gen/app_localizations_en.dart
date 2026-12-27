@@ -4357,6 +4357,35 @@ class L10nEn extends L10n {
       'The outcome could not be confirmed. Verify it first; never automatically retry a dispatched command.';
 
   @override
+  String get androidShellConfirmMode => 'Command confirmation';
+
+  @override
+  String get androidShellConfirmAsk => 'Ask every time';
+
+  @override
+  String get androidShellConfirmAskHint => 'Each command prompts you first';
+
+  @override
+  String get androidShellConfirmAlways => 'Always allow';
+
+  @override
+  String get androidShellConfirmAlwaysHint => 'Run commands without asking each time';
+
+  @override
+  String get androidShellConfirmNote =>
+      'Commands can change system settings and files; with Always allow they run without asking.';
+
+  @override
+  String get androidShellConfirmAlwaysRiskTitle => 'Stop asking for each command?';
+
+  @override
+  String get androidShellConfirmAlwaysRiskBody =>
+      'Android system commands the AI starts will run without a prompt and may change system settings or app data. You can switch back to Ask every time whenever you like.';
+
+  @override
+  String get androidShellConfirmAlwaysRiskAction => 'Always allow';
+
+  @override
   String get androidBackgroundProtectionTitle => 'Enhanced background protection';
 
   @override
@@ -28002,7 +28031,7 @@ class L10nEn extends L10n {
 
   @override
   String get androidShellRootRiskBody =>
-      'Commands the AI starts will run as UID 0 and can change any system file. Each one still needs your confirmation; read it before you confirm.';
+      'Commands the AI starts run as UID 0 and can change any system file. With Ask every time each one still needs your confirmation; with Always allow they run straight away.';
 
   @override
   String get androidShellRootRiskAction => 'Use Root';
@@ -28022,7 +28051,7 @@ class L10nEn extends L10n {
 
   @override
   String get androidShellErrorRootPluginRequired =>
-      'The Root plugin was turned off or removed. Turn it back on, or switch back to Shizuku / ADB.';
+      'No usable Root on this phone (su not granted). Allow dsh-Go in your root manager first.';
 
   @override
   String get androidShellErrorRootCancelled => 'Root access was cancelled';
@@ -28033,13 +28062,13 @@ class L10nEn extends L10n {
 
   @override
   String get androidShellRootHint =>
-      'The Root backend runs commands as UID 0, each still confirmed; it\'s available only while a Root plugin is enabled.';
+      'The Root backend runs commands as UID 0 — confirmed one by one or not at all, per the mode above. It works whenever su is usable on this phone.';
 
   @override
   String get androidShellConnectRoot => 'Connect the Root channel';
 
   @override
-  String get androidShellRootAvailable => 'Root plugin enabled';
+  String get androidShellRootAvailable => 'Root granted / usable';
 
   @override
   String get selfUpdateRoot => 'Root';

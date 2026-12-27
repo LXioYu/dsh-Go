@@ -236,13 +236,27 @@ String? normalizeSha256(Object? value) {
   return RegExp(r'^[0-9a-f]{64}$').hasMatch(hex) ? hex : null;
 }
 
+/// The version a release tag names. The fork's chroot releases carry the
+/// channel in the tag and the build number after it
+/// (`chroot-v2.3.3-12271624` → 2.3.3+12271624), so the app's own updates only
+/// offer a newer build of the chroot channel.
+AppVersion? githubTagVersion(String? tag) {
+  if (tag == null) return null;
+  final plain = AppVersion.tryParse(tag);
+  if (plain != null) return plain;
+  final chroot = RegExp(r'^chroot-v(.+)-(\d+)$').firstMatch(tag);
+  if (chroot == null) return null;
+  final version = AppVersion.tryParse(chroot.group(1)!);
+  return version?.withBuild(int.tryParse(chroot.group(2)!));
+}
+
 /// Parses a GitHub `releases/latest` body. Throws [FormatException] when it
 /// isn't a usable release (draft, unparsable tag).
 ReleaseInfo parseGithubRelease(Object? json) {
   if (json is! Map) throw const FormatException('release is not an object');
   if (json['draft'] == true) throw const FormatException('draft release');
   final tag = json['tag_name'];
-  final version = tag is String ? AppVersion.tryParse(tag) : null;
+  final version = tag is String ? githubTagVersion(tag) : null;
   if (version == null) throw FormatException('unrecognised tag: $tag');
   final apks = <ApkFlavor, ReleaseAsset>{};
   final desktopPatterns = _desktopAssetPatterns;

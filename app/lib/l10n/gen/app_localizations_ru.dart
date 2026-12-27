@@ -4523,6 +4523,35 @@ class L10nRu extends L10n {
       'Не удалось подтвердить результат. Сначала проверьте его — не повторяйте отправленную команду автоматически.';
 
   @override
+  String get androidShellConfirmMode => 'Подтверждение команд';
+
+  @override
+  String get androidShellConfirmAsk => 'Спрашивать каждый раз';
+
+  @override
+  String get androidShellConfirmAskHint => 'Каждая команда сначала спрашивает вас';
+
+  @override
+  String get androidShellConfirmAlways => 'Всегда разрешать';
+
+  @override
+  String get androidShellConfirmAlwaysHint => 'Выполнять команды без вопросов';
+
+  @override
+  String get androidShellConfirmNote =>
+      'Команды меняют системные настройки и файлы; при «Всегда разрешать» они идут без вопросов.';
+
+  @override
+  String get androidShellConfirmAlwaysRiskTitle => 'Перестать спрашивать о каждой команде?';
+
+  @override
+  String get androidShellConfirmAlwaysRiskBody =>
+      'Системные команды Android, которые запустит ИИ, будут выполняться без подтверждения и могут изменить настройки или данные приложений. Вернуться к «Спрашивать каждый раз» можно в любой момент.';
+
+  @override
+  String get androidShellConfirmAlwaysRiskAction => 'Всегда разрешать';
+
+  @override
   String get androidBackgroundProtectionTitle => 'Усиленная защита в фоне';
 
   @override
@@ -29160,7 +29189,7 @@ class L10nRu extends L10n {
 
   @override
   String get androidShellRootRiskBody =>
-      'Команды, запущенные ИИ, будут выполняться от UID 0 и смогут менять любые системные файлы. Каждую всё равно нужно подтвердить — прочитайте её перед этим.';
+      'Команды, запущенные ИИ, выполняются от UID 0 и могут менять любые системные файлы. При «Спрашивать каждый раз» каждую нужно подтвердить, при «Всегда разрешать» они идут сразу.';
 
   @override
   String get androidShellRootRiskAction => 'Использовать Root';
@@ -29180,7 +29209,7 @@ class L10nRu extends L10n {
 
   @override
   String get androidShellErrorRootPluginRequired =>
-      'Плагин Root выключен или удалён. Включите его снова или вернитесь к Shizuku / ADB.';
+      'На телефоне нет доступного Root (su не разрешён). Сначала разрешите dsh-Go в менеджере Root.';
 
   @override
   String get androidShellErrorRootCancelled => 'Разрешение Root отменено';
@@ -29190,13 +29219,13 @@ class L10nRu extends L10n {
 
   @override
   String get androidShellRootHint =>
-      'Бэкенд Root выполняет команды от UID 0, каждую нужно подтвердить; доступен, только пока включён плагин Root.';
+      'Бэкенд Root выполняет команды от UID 0 — по одной с подтверждением или сразу, как выбрано выше. Он работает, когда в системе доступен su.';
 
   @override
   String get androidShellConnectRoot => 'Подключить канал Root';
 
   @override
-  String get androidShellRootAvailable => 'Плагин Root включён';
+  String get androidShellRootAvailable => 'Root разрешён / доступен';
 
   @override
   String get selfUpdateRoot => 'Root';

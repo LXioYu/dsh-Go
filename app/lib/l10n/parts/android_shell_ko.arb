@@ -64,5 +64,14 @@
   "androidShellErrorInvalidResponse": "유효한 네이티브 상태를 받지 못했어요. 새로고침하거나 앱을 업데이트해 주세요.",
   "androidShellErrorStopped": "이번 실행이 종료되었거나 일시 중지되었어요. 다시 켠 뒤 시도하세요.",
   "androidShellErrorStopFailed": "중지 여부를 확인하지 못했어요. 상태를 새로고침하고 다시 중지를 시도하세요.",
-  "androidShellErrorUnknown": "작업 결과를 확인하지 못했어요. 먼저 결과를 확인하세요. 이미 전송된 명령은 자동으로 재시도하지 마세요."
+  "androidShellErrorUnknown": "작업 결과를 확인하지 못했어요. 먼저 결과를 확인하세요. 이미 전송된 명령은 자동으로 재시도하지 마세요.",
+  "androidShellConfirmMode": "명령 확인 방식",
+  "androidShellConfirmAsk": "수동 확인",
+  "androidShellConfirmAskHint": "명령마다 확인을 물어봅니다",
+  "androidShellConfirmAlways": "항상 동의",
+  "androidShellConfirmAlwaysHint": "확인 없이 바로 실행합니다",
+  "androidShellConfirmNote": "명령은 시스템 설정과 파일을 바꿀 수 있으며 「항상 동의」에서는 확인하지 않습니다.",
+  "androidShellConfirmAlwaysRiskTitle": "명령마다 확인하지 않을까요?",
+  "androidShellConfirmAlwaysRiskBody": "AI가 시작한 Android 시스템 명령은 확인 없이 실행되어 시스템 설정이나 앱 데이터를 바꿀 수 있습니다. 언제든 「수동 확인」으로 되돌릴 수 있습니다.",
+  "androidShellConfirmAlwaysRiskAction": "항상 동의"
 }

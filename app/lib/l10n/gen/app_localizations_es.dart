@@ -4420,6 +4420,35 @@ class L10nEs extends L10n {
       'No se pudo confirmar el resultado. Verifícalo primero y nunca reintentes automáticamente un comando ya enviado.';
 
   @override
+  String get androidShellConfirmMode => 'Confirmación de comandos';
+
+  @override
+  String get androidShellConfirmAsk => 'Confirmar siempre';
+
+  @override
+  String get androidShellConfirmAskHint => 'Cada comando te pregunta primero';
+
+  @override
+  String get androidShellConfirmAlways => 'Permitir siempre';
+
+  @override
+  String get androidShellConfirmAlwaysHint => 'Ejecutar sin preguntar cada vez';
+
+  @override
+  String get androidShellConfirmNote =>
+      'Los comandos cambian ajustes y archivos del sistema; con «Permitir siempre» se ejecutan sin preguntar.';
+
+  @override
+  String get androidShellConfirmAlwaysRiskTitle => '¿Dejar de preguntar por cada comando?';
+
+  @override
+  String get androidShellConfirmAlwaysRiskBody =>
+      'Los comandos de Android que lance la IA se ejecutarán sin confirmación y podrán cambiar ajustes del sistema o datos de apps. Puedes volver a «Confirmar siempre» cuando quieras.';
+
+  @override
+  String get androidShellConfirmAlwaysRiskAction => 'Permitir siempre';
+
+  @override
   String get androidBackgroundProtectionTitle => 'Protección en segundo plano mejorada';
 
   @override
@@ -28348,7 +28377,7 @@ class L10nEs extends L10n {
 
   @override
   String get androidShellRootRiskBody =>
-      'Los comandos que inicie la IA se ejecutarán como UID 0 y podrán cambiar cualquier archivo del sistema. Cada uno sigue necesitando tu confirmación; léelo antes de confirmar.';
+      'Los comandos que inicie la IA se ejecutan como UID 0 y pueden cambiar cualquier archivo del sistema. Con «Confirmar siempre» cada uno necesita tu confirmación; con «Permitir siempre» se ejecutan directamente.';
 
   @override
   String get androidShellRootRiskAction => 'Usar root';
@@ -28368,7 +28397,7 @@ class L10nEs extends L10n {
 
   @override
   String get androidShellErrorRootPluginRequired =>
-      'El plugin de root se desactivó o se quitó. Vuelve a activarlo o cambia a Shizuku / ADB.';
+      'No hay Root disponible en este teléfono (su sin permiso). Concede primero el permiso a dsh-Go en el gestor de root.';
 
   @override
   String get androidShellErrorRootCancelled => 'Se canceló el permiso root';
@@ -28379,13 +28408,13 @@ class L10nEs extends L10n {
 
   @override
   String get androidShellRootHint =>
-      'El backend root ejecuta comandos como UID 0 y cada uno se confirma; solo está disponible mientras un plugin de root esté activo.';
+      'El backend root ejecuta comandos como UID 0: uno a uno con confirmación o directamente, según el modo de arriba. Funciona si su está disponible en este teléfono.';
 
   @override
   String get androidShellConnectRoot => 'Conectar el canal root';
 
   @override
-  String get androidShellRootAvailable => 'Plugin de root activo';
+  String get androidShellRootAvailable => 'Root concedido / disponible';
 
   @override
   String get selfUpdateRoot => 'Root';

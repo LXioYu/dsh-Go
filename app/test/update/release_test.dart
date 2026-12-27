@@ -17,7 +17,7 @@ void main() {
       expect(release.notes, startsWith('## 新功能\n\n- 应用内更新'));
       expect(release.notes, isNot(contains('\r')));
       expect(release.publishedAt, DateTime.utc(2026, 11, 1, 8));
-      expect(release.pageUrl.toString(), 'https://github.com/ccch1mneyyy/dsh-go/releases/tag/v1.2.0');
+      expect(release.pageUrl.toString(), 'https://github.com/LXioYu/dsh-Go/releases/tag/v1.2.0');
       expect(release.checksumsUrl.toString(), endsWith('/v1.2.0/SHA256SUMS'));
     });
 
@@ -28,7 +28,7 @@ void main() {
       expect(arm.sha256, '3a8498bcf7d895bac5c9f2f02829c9ec7064cd8bc7ef9f1792f28277d44839f2');
       expect(
         arm.url.toString(),
-        'https://github.com/ccch1mneyyy/dsh-go/releases/download/v1.2.0/dsh-go-1.2.0-arm64.apk',
+        'https://github.com/LXioYu/dsh-Go/releases/download/v1.2.0/dsh-go-1.2.0-arm64.apk',
       );
       final x64 = release.apkFor(ApkFlavor.x64)!;
       expect(x64.name, 'dsh-go-1.2.0-x64.apk');
@@ -57,6 +57,31 @@ void main() {
     });
   });
 
+  group('release tags', () {
+    test('upstream tags keep their meaning', () {
+      expect(githubTagVersion('v1.2.0').toString(), '1.2.0');
+      expect(githubTagVersion('v1.3.0-beta.1').toString(), '1.3.0-beta.1');
+      expect(githubTagVersion('nightly'), isNull);
+      expect(githubTagVersion(null), isNull);
+    });
+
+    test("the fork\'s chroot tags name the version and the build number", () {
+      final v = githubTagVersion('chroot-v2.3.3-12271624')!;
+      expect(v.toString(), '2.3.3+12271624');
+      expect(v.name, '2.3.3');
+      expect(v.build, 12271624);
+      expect(v.isPreRelease, isFalse);
+      final pre = githubTagVersion('chroot-v1.3.0-beta.2-10251518')!;
+      expect(pre.toString(), '1.3.0-beta.2+10251518');
+      expect(githubTagVersion('chroot-v2.3.3'), isNull, reason: 'no build number: not a chroot build');
+    });
+
+    test('a chroot tag newer than the installed build is offered; an older one is not', () {
+      expect(githubTagVersion('chroot-v2.3.3-12271624')!.isNewerThan(AppVersion.tryParse('2.3.3+12250315')!), isTrue);
+      expect(githubTagVersion('chroot-v2.3.3-12250315')!.isNewerThan(AppVersion.tryParse('2.3.3+12250315')!), isFalse);
+    });
+  });
+
   group('update.json', () {
     test('reads the release script output; URLs default to the tag', () {
       final release = parseUpdateManifest(jsonDecode(fixture('update.json')));
@@ -66,7 +91,7 @@ void main() {
       final arm = release.apkFor(ApkFlavor.arm64)!;
       expect(
         arm.url.toString(),
-        'https://github.com/ccch1mneyyy/dsh-go/releases/download/v1.2.0/dsh-go-1.2.0-arm64.apk',
+        'https://github.com/LXioYu/dsh-Go/releases/download/v1.2.0/dsh-go-1.2.0-arm64.apk',
       );
       expect(arm.sha256, hasLength(64));
       expect(arm.size, 14);

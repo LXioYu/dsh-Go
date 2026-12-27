@@ -4,8 +4,19 @@ import android.content.Context
 import io.github.ccch1mneyyy.dsh_app.phone.Decision
 import io.github.ccch1mneyyy.dsh_app.phone.PhoneAndroidShell
 import io.github.ccch1mneyyy.dsh_app.root.RootAccessGate
+import io.github.ccch1mneyyy.dsh_app.runtime.ChrootLaunch
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+
+/**
+ * UID 0 for Android Shell: a `host-root` plugin unlocks it, and a phone whose `su` works (what
+ * the chroot launch already needs) has root without one.
+ */
+internal fun androidShellRootUsable(context: Context, refresh: Boolean = false): Boolean {
+    val gate = RootAccessGate.get(context)
+    if (runCatching { if (refresh) gate.refresh().unlocked else gate.isUnlocked() }.getOrDefault(false)) return true
+    return runCatching { ChrootLaunch.findSu() != null }.getOrDefault(false)
+}
 
 /** Opt-in shell capability, independent of screen-control configuration and confirmation modes. */
 class AndroidShellController internal constructor(
@@ -17,8 +28,8 @@ class AndroidShellController internal constructor(
 ) {
     constructor(context: Context, onChanged: () -> Unit = {}) : this(
         context = context,
-        rootUnlocked = { RootAccessGate.get(context).isUnlocked() },
-        refreshRootUnlocked = { RootAccessGate.get(context).refresh().unlocked },
+        rootUnlocked = { androidShellRootUsable(context) },
+        refreshRootUnlocked = { androidShellRootUsable(context, refresh = true) },
         includePlatformBackends = true,
         onChanged = onChanged,
     )
@@ -27,6 +38,7 @@ class AndroidShellController internal constructor(
     private val guard = Any()
     private var enabled = preferences.getBoolean("enabled", false)
     private var backend = preferences.getString("backend", "shizuku").takeIf { it in setOf("adb", "shizuku", "root") } ?: "shizuku"
+    private var confirmAlways = preferences.getBoolean("confirmAlways", false)
     private var generation = 0L
     private var setupBusy = false
     private var active: Lease? = null
@@ -68,6 +80,7 @@ class AndroidShellController internal constructor(
             "ready" to (config.first && link != null), "uid" to link?.uid,
             "reasonCode" to reason, "shizuku" to shizukuStatus, "adb" to adbStatus,
             "rootUnlocked" to unlocked, "root" to rootStatus,
+            "confirmAlways" to synchronized(guard) { confirmAlways },
             "limits" to mapOf("defaultTimeoutMs" to ShellProtocol.DEFAULT_TIMEOUT_MS,
                 "maxTimeoutMs" to ShellProtocol.MAX_TIMEOUT_MS, "maxOutputBytes" to ShellProtocol.MAX_OUTPUT_BYTES,
                 "maxCommandBytes" to ShellProtocol.MAX_COMMAND_BYTES),
@@ -89,6 +102,14 @@ class AndroidShellController internal constructor(
             }
         }
         if (changed) { adb?.disconnect(); shizuku?.disconnect(); root.disconnect(); onChanged() }
+        return status() + mapOf("ok" to true, "errorCode" to null)
+    }
+
+    /** 一直同意: run commands without asking; false asks for every command again. */
+    fun setConfirmAlways(always: Boolean): Map<String, Any?> {
+        synchronized(guard) { confirmAlways = always }
+        preferences.edit().putBoolean("confirmAlways", always).apply()
+        onChanged()
         return status() + mapOf("ok" to true, "errorCode" to null)
     }
 
@@ -154,7 +175,8 @@ class AndroidShellController internal constructor(
             // Read real UID on this very channel before every confirmation, not from provider status.
             if (!link.probe()) { link.close(); return result(lease, ShellProtocol.failure("identityChanged")) }
             readyLink = link
-            val decision = confirm(lease.backend, link.uid)
+            val decision =
+                if (synchronized(guard) { confirmAlways }) Decision.ALLOW_ONCE else confirm(lease.backend, link.uid)
             if (!wanted()) return result(lease, ShellProtocol.failure("cancelled"))
             PhoneAndroidShell.confirmationError(decision)?.let { return result(lease, ShellProtocol.failure(it)) }
             var response = link.call(mapOf("op" to "start", "jobId" to lease.id,

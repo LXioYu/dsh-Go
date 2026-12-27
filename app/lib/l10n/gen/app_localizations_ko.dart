@@ -4224,6 +4224,34 @@ class L10nKo extends L10n {
   String get androidShellErrorUnknown => '작업 결과를 확인하지 못했어요. 먼저 결과를 확인하세요. 이미 전송된 명령은 자동으로 재시도하지 마세요.';
 
   @override
+  String get androidShellConfirmMode => '명령 확인 방식';
+
+  @override
+  String get androidShellConfirmAsk => '수동 확인';
+
+  @override
+  String get androidShellConfirmAskHint => '명령마다 확인을 물어봅니다';
+
+  @override
+  String get androidShellConfirmAlways => '항상 동의';
+
+  @override
+  String get androidShellConfirmAlwaysHint => '확인 없이 바로 실행합니다';
+
+  @override
+  String get androidShellConfirmNote => '명령은 시스템 설정과 파일을 바꿀 수 있으며 「항상 동의」에서는 확인하지 않습니다.';
+
+  @override
+  String get androidShellConfirmAlwaysRiskTitle => '명령마다 확인하지 않을까요?';
+
+  @override
+  String get androidShellConfirmAlwaysRiskBody =>
+      'AI가 시작한 Android 시스템 명령은 확인 없이 실행되어 시스템 설정이나 앱 데이터를 바꿀 수 있습니다. 언제든 「수동 확인」으로 되돌릴 수 있습니다.';
+
+  @override
+  String get androidShellConfirmAlwaysRiskAction => '항상 동의';
+
+  @override
   String get androidBackgroundProtectionTitle => '강화 백그라운드 보호';
 
   @override
@@ -26868,7 +26896,7 @@ class L10nKo extends L10n {
 
   @override
   String get androidShellRootRiskBody =>
-      'AI가 시작한 명령은 UID 0으로 실행되어 어떤 시스템 파일이든 바꿀 수 있습니다. 명령마다 확인은 필요하지만, 확인 전에 내용을 꼭 살펴보세요.';
+      'AI가 시작한 명령은 UID 0으로 실행되어 어떤 시스템 파일이든 바꿀 수 있습니다. 확인 방식이 「수동 확인」이면 명령마다 확인이 필요하고 「항상 동의」면 바로 실행됩니다.';
 
   @override
   String get androidShellRootRiskAction => 'Root 사용';
@@ -26887,7 +26915,7 @@ class L10nKo extends L10n {
   String get androidShellRootBackend => 'Root';
 
   @override
-  String get androidShellErrorRootPluginRequired => 'Root 플러그인이 꺼지거나 삭제되었습니다. 다시 켜거나 Shizuku / ADB로 바꾸세요.';
+  String get androidShellErrorRootPluginRequired => '이 휴대폰에 쓸 수 있는 Root가 없습니다(su 미승인). 먼저 Root 관리자에서 dsh-Go를 허용하세요.';
 
   @override
   String get androidShellErrorRootCancelled => 'Root 허용이 취소되었습니다';
@@ -26896,13 +26924,14 @@ class L10nKo extends L10n {
   String get androidShellErrorRootStartFailed => 'Root 채널을 시작하지 못했습니다. Root 관리자가 허용했는지 확인하세요';
 
   @override
-  String get androidShellRootHint => 'Root 백엔드는 UID 0으로 명령을 실행하며 하나씩 확인해야 합니다. Root 플러그인이 켜져 있을 때만 쓸 수 있습니다.';
+  String get androidShellRootHint =>
+      'Root 백엔드는 UID 0으로 명령을 실행하며, 위의 확인 방식에 따라 하나씩 확인하거나 바로 실행합니다. 이 휴대폰에서 su를 쓸 수 있으면 사용할 수 있습니다.';
 
   @override
   String get androidShellConnectRoot => 'Root 채널 연결';
 
   @override
-  String get androidShellRootAvailable => 'Root 플러그인 켜짐';
+  String get androidShellRootAvailable => 'Root 승인됨 / 사용 가능';
 
   @override
   String get selfUpdateRoot => 'Root';

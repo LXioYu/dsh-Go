@@ -18,23 +18,30 @@
 ///   replaces the public GitHub accelerator list (empty string = none).
 library;
 
-/// GitHub repository the releases live in.
+/// The upstream project: community feed, stars and project links.
 const updateRepo = 'ccch1mneyyy/dsh-go';
+
+/// GitHub repository the release files come from. This fork publishes the
+/// chroot build there (`chroot-v<version>-<build>` tags, one
+/// `dsh-go-<version>-chroot-arm64.apk` each), so the update check reads its
+/// releases, not upstream's (upstream's APKs cannot install over this build).
+const updateReleaseRepo = 'LXioYu/dsh-Go';
 
 /// `releases/latest` of the REST API: tag, notes, assets with sizes and
 /// SHA-256 digests. Unauthenticated: 60 requests per hour per IP.
-final githubLatestApi = Uri.parse('https://api.github.com/repos/$updateRepo/releases/latest');
+final githubLatestApi = Uri.parse('https://api.github.com/repos/$updateReleaseRepo/releases/latest');
 
 /// The latest release's page, for "open in browser".
-final githubReleasesPage = Uri.parse('https://github.com/$updateRepo/releases/latest');
+final githubReleasesPage = Uri.parse('https://github.com/$updateReleaseRepo/releases/latest');
 
 /// A file attached to the latest release. github.com redirects to the asset
 /// CDN; not rate limited like the API and reachable through download mirrors.
-Uri githubLatestAsset(String name) => Uri.parse('https://github.com/$updateRepo/releases/latest/download/$name');
+Uri githubLatestAsset(String name) =>
+    Uri.parse('https://github.com/$updateReleaseRepo/releases/latest/download/$name');
 
 /// A file attached to the release tagged [tag].
 Uri githubReleaseAsset(String tag, String name) =>
-    Uri.parse('https://github.com/$updateRepo/releases/download/$tag/$name');
+    Uri.parse('https://github.com/$updateReleaseRepo/releases/download/$tag/$name');
 
 /// The share host (services/share-worker). It serves the beta channel under
 /// `/beta/`; public files come from [updateDownloadOrigin].
@@ -120,7 +127,7 @@ class UpdateMirror {
     if (url.host != 'github.com') return null;
     if (releases case final base?) {
       final segments = url.pathSegments;
-      final repo = updateRepo.split('/');
+      final repo = updateReleaseRepo.split('/');
       final tagged =
           segments.length == 6 &&
           segments[0] == repo[0] &&
@@ -148,7 +155,8 @@ const publicMirrors = [
 ];
 
 const _unset = '\u0000';
-const _mirrorDefine = String.fromEnvironment('DSH_UPDATE_MIRROR', defaultValue: updateDownloadOrigin);
+// No copy of the release files: dl.chimneys.ai carries upstream's builds only.
+const _mirrorDefine = String.fromEnvironment('DSH_UPDATE_MIRROR');
 const _feedDefine = String.fromEnvironment('DSH_UPDATE_FEED', defaultValue: _unset);
 const _mirrorsDefine = String.fromEnvironment('DSH_UPDATE_MIRRORS', defaultValue: _unset);
 const _channelDefine = String.fromEnvironment('DSH_UPDATE_CHANNEL');
