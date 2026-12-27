@@ -118,6 +118,8 @@ internal class SkydiveStreamSession(private val context: Context) {
 
     @Volatile private var clipboardCache: Any? = null
 
+    /** The running stream belongs to a background display opened under a locked screen: its own app only. */
+    @Volatile private var lockedWork = false
     private val stateLock = Any()
     private val inputLock = Any()
     private val txLock = ReentrantLock()
@@ -181,7 +183,8 @@ internal class SkydiveStreamSession(private val context: Context) {
             throw SessionFault("invalidArguments", "unsupported mode: $mode")
         }
         val locked = runCatching { isKeyguardLocked() }.getOrDefault(false)
-        if (locked) throw SessionFault("locked")
+        lockedWork = locked && request.getBoolean(Proto.LOCKED_WORK) && mode == MODE_BACKGROUND_VIRTUAL
+        if (locked && !lockedWork) throw SessionFault("locked")
 
         if (mode == MODE_MAIN_PRIVILEGED) {
             active = true
@@ -361,6 +364,7 @@ internal class SkydiveStreamSession(private val context: Context) {
     private fun stopLocked() {
         sessionGen.incrementAndGet()
         active = false
+        lockedWork = false
         activeMode = null
         targetDisplayId = -1
         streamWidth = 0
@@ -501,7 +505,7 @@ internal class SkydiveStreamSession(private val context: Context) {
     private fun handleLaunch(request: Bundle): Bundle = synchronized(inputLock) {
         val gen = sessionGen.get()
         if (!active || targetDisplayId < 0) throw SessionFault("notActive")
-        if (runCatching { isKeyguardLocked() }.getOrDefault(false)) throw SessionFault("locked")
+        if (runCatching { isKeyguardLocked() }.getOrDefault(false) && !lockedWork) throw SessionFault("locked")
 
         val query = request.getString(Proto.SKYDIVE_APP_QUERY)?.trim().orEmpty()
         if (query.isEmpty()) throw SessionFault("invalidArguments")
@@ -536,7 +540,7 @@ internal class SkydiveStreamSession(private val context: Context) {
         val gen = sessionGen.get()
         val dispId = targetDisplayId
         if (!active || dispId < 0) throw SessionFault("notActive")
-        if (runCatching { isKeyguardLocked() }.getOrDefault(false)) throw SessionFault("locked")
+        if (runCatching { isKeyguardLocked() }.getOrDefault(false) && !lockedWork) throw SessionFault("locked")
 
         val action = request.getString(Proto.SKYDIVE_ACTION) ?: throw SessionFault("invalidArguments")
         when (action) {

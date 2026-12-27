@@ -21038,10 +21038,15 @@ class L10nEs extends L10n {
   String get phoneDndRequirements => 'Requisitos';
 
   @override
-  String get phoneDndKeepUnlocked => 'Mantén la pantalla encendida y desbloqueada.';
+  String get phoneDndKeepUnlocked =>
+      'Con Root también funciona con la pantalla bloqueada; los demás canales necesitan la pantalla encendida y desbloqueada.';
 
   @override
-  String get phoneDndReactivate => 'Vuelve a activarlo tras reiniciar el teléfono.';
+  String get phoneDndReactivate =>
+      'Tras reiniciar se reconecta cuando el teléfono está bloqueado o con la pantalla encendida.';
+
+  @override
+  String get phoneDndRootAutoRestore => 'Mientras está activado, si se corta se reconecta automáticamente.';
 
   @override
   String get phoneDndKeepDebugging =>

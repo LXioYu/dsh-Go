@@ -19913,10 +19913,13 @@ class L10nZh extends L10n {
   String get phoneDndRequirements => '使用条件';
 
   @override
-  String get phoneDndKeepUnlocked => '保持亮屏、解锁。';
+  String get phoneDndKeepUnlocked => '用 Root 时锁屏也能用；用其他通道时需保持亮屏、解锁。';
 
   @override
-  String get phoneDndReactivate => '重启手机后重新激活。';
+  String get phoneDndReactivate => '重启手机后，锁屏或亮屏时会重新连上。';
+
+  @override
+  String get phoneDndRootAutoRestore => '保持开着时，断开后会自动重新连上。';
 
   @override
   String get phoneDndKeepDebugging => '用 Shizuku 或自连 ADB 时，连接 Wi‑Fi 并保持无线调试开启。';

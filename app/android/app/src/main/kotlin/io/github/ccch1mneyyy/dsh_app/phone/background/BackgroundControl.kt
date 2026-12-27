@@ -2,6 +2,7 @@ package io.github.ccch1mneyyy.dsh_app.phone.background
 
 import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
 import io.github.ccch1mneyyy.dsh_app.R
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -393,6 +394,17 @@ class BackgroundControl private constructor(context: Context) {
         },
         rootLegacyClient = { AppStrings.get(app, R.string.background_root_legacy_client) },
     )
+
+    /** The root channel is the only one that keeps a locked screen's background display working. */
+    fun lockedWorkAllowed(): Boolean = mode == "root" && channel?.alive() == true
+
+    /** The channel actually selected, after canonical mode resolution. */
+    fun selectedMode(): String = mode
+
+    /** The keyguard is up (screen off alone is not a locked screen). */
+    fun lockedScreen(): Boolean = runCatching {
+        app.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+    }.getOrNull()?.isKeyguardLocked == true
 
     /** A kept channel that is down, or the last connection failure while no channel is live. */
     private fun connectionReason(): String? {
@@ -859,6 +871,7 @@ class BackgroundControl private constructor(context: Context) {
                         viewport = viewport,
                         localOcr = ocr,
                         localOcrAllowed = { target -> localOcrAllowed(target) },
+                        lockedRootProvider = { lockedWorkAllowed() },
                         onResourceReady = { publishPreviewTarget(record, it) },
                     )
                 } ?: return null
@@ -1143,6 +1156,15 @@ class BackgroundControl private constructor(context: Context) {
         return mapOf("ok" to true)
     }
 
+    /**
+     * Process start / app open: a chosen channel keeps itself. A channel that was refused
+     * authorization while the app was open is not asked again until the app is opened anew.
+     */
+    internal fun attach() {
+        if (interruptRequested || !PhoneControl.switchedOn(app) || !androidOk()) return
+        restoreKeptChannel()
+    }
+
     internal fun keepFailure(code: String): Map<String, Any?> = mapOf("ok" to false, "reasonCode" to code,
         "reason" to AppStrings.get(app, when (code) {
             "phoneDisabled" -> R.string.background_keep_phone_disabled
@@ -1151,9 +1173,17 @@ class BackgroundControl private constructor(context: Context) {
             else -> R.string.background_selection_cancelled
         }))
 
-    /** Foreground/start/BOOT hook; existing explicit keep consent only. */
+    /**
+     * Foreground/start/BOOT hook. A channel the person chose stays kept: the first time it is
+     * missing an explicit "keep" tap, its consent is saved here; an explicit off switch stays off.
+     */
     fun restoreKeptChannel(): Future<PrivilegedChannel?>? {
-        if (interruptRequested || !PhoneControl.switchedOn(app) || !androidOk() || !keep.enabled) return null
+        if (interruptRequested || !PhoneControl.switchedOn(app) || !androidOk()) return null
+        if (!keep.enabled) {
+            val ticket = synchronized(keepGuard) { keep.rekeep() ?: keep.automatic() } ?: return null
+            saveKeep(ticket)
+            PrivilegedKeepJob.schedule(app)
+        }
         updateKeepListeners()
         synchronized(this) {
             synchronized(keepGuard) {
@@ -1330,7 +1360,10 @@ class BackgroundControl private constructor(context: Context) {
             if (!PhoneControl.switchedOn(app)) return false
             val kept = app.getSharedPreferences("phone-privileged-keep", Context.MODE_PRIVATE)
                 .getString("keptMode", "off") ?: "off"
-            return kept != "off"
+            if (kept != "off") return true
+            // A chosen channel that was never switched off is kept too, even before its first save.
+            return app.getSharedPreferences("phone-background", Context.MODE_PRIVATE)
+                .getString("mode", "off") in PrivilegedKeepState.MODES
         }
 
         fun get(context: Context): BackgroundControl =

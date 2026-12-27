@@ -36734,14 +36734,20 @@ abstract class L10n {
   /// No description provided for @phoneDndKeepUnlocked.
   ///
   /// In zh, this message translates to:
-  /// **'保持亮屏、解锁。'**
+  /// **'用 Root 时锁屏也能用；用其他通道时需保持亮屏、解锁。'**
   String get phoneDndKeepUnlocked;
 
   /// No description provided for @phoneDndReactivate.
   ///
   /// In zh, this message translates to:
-  /// **'重启手机后重新激活。'**
+  /// **'重启手机后，锁屏或亮屏时会重新连上。'**
   String get phoneDndReactivate;
+
+  /// No description provided for @phoneDndRootAutoRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'保持开着时，断开后会自动重新连上。'**
+  String get phoneDndRootAutoRestore;
 
   /// No description provided for @phoneDndKeepDebugging.
   ///

@@ -176,6 +176,13 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
         // Only warm PhoneControl/kept channels off-main when Phone Control is enabled.
         PhoneControl.prewarmIfEnabled(appContext) { ctrl ->
             main.post { if (attached) bindControl(ctrl) }
+            // A channel the person chose reconnects on every app open, even after a reboot.
+            main.post {
+                if (attached) {
+                    ctrl.background.attach()
+                    io.github.ccch1mneyyy.dsh_app.phone.background.PrivilegedKeepJob.schedule(appContext)
+                }
+            }
         }
     }
 
@@ -564,7 +571,16 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                     controlIo.execute { control.background.saveKeep(cleared) }
                 }
                 if (mode != "root") control.background.cancelRootSelection()
-                async(result) { if (live()) control.background.setBackgroundMode(mode, live) else cancelledSelection() }
+                async(result) {
+                    val outcome = if (live()) control.background.setBackgroundMode(mode, live) else cancelledSelection()
+                    // Choosing a channel keeps it, so every later app open reconnects; the keep switch or off revokes it.
+                    if (outcome["ok"] == true && mode != "off") {
+                        val (ticket, failure) = control.background.changeKeep(control.background.selectedMode(), true)
+                        if (ticket != null) control.background.saveKeep(ticket)
+                        else if (failure != null) control.background.keepFailure(failure)
+                    }
+                    outcome
+                }
             }
             "requestShizukuPermission" -> {
                 val live = stillWanted(privilegedActions.snapshot())

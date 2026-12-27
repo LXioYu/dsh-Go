@@ -110,10 +110,10 @@ void main() {
         ),
       );
       expect(find.text('这台手机用不了：需要 Android 14 及以上。'), findsOneWidget);
-      expect(find.textContaining('保持亮屏、解锁'), findsNothing);
+      expect(find.textContaining('锁屏也能用'), findsNothing);
       await openPhoneFold(tester, 'phone-dnd-options');
-      expect(find.textContaining('保持亮屏、解锁'), findsOneWidget);
-      expect(find.textContaining('重启手机后重新激活'), findsOneWidget);
+      expect(find.textContaining('锁屏也能用'), findsOneWidget);
+      expect(find.textContaining('重启手机后'), findsNothing);
       expect(find.textContaining('保持无线调试开启'), findsOneWidget);
       await tester.tap(find.text('Shizuku'));
       await tester.pumpAndSettle();

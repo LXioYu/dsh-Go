@@ -112,6 +112,8 @@ object Proto {
     const val OP_PROBE = "probe"
     const val OP_SELF_CHECK_PROBE = "selfCheckProbe"
     const val SELF_CHECK_PROBE_VERSION = "selfCheckProbeVersion"
+    /** Request flag: the App means to keep using a locked screen (root only). */
+    const val LOCKED_WORK = "lockedWork"
     const val SELF_CHECK_DISPLAY_READY = "selfCheckDisplayReady"
     const val OP_SELF_CHECK_TARGET_CREATE = "selfCheckTargetCreate"
     const val OP_SELF_CHECK_TARGET_READ = "selfCheckTargetRead"

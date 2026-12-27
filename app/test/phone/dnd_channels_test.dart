@@ -357,24 +357,42 @@ void main() {
     expect(button(tester, '改用 Sui').onPressed, isNotNull);
   });
 
-  testWidgets('保持 is off by default and only its switch writes it, for the channel in use', (tester) async {
+  testWidgets('a chosen channel stays kept, and only its switch turns that off', (tester) async {
     final native = FakePhoneNative(
-      status: privilegedStatus(mode: 'root', ready: true, root: {'checked': true, 'connected': true}),
+      status: privilegedStatus(
+        mode: 'root',
+        ready: true,
+        root: {'checked': true, 'connected': true},
+        keep: {'enabled': true, 'mode': 'root', 'phase': 'connected'},
+      ),
     );
     await pumpPhone(tester, const PhoneDndPage(), native: native);
     expect(find.text('保持 root 通道'), findsNothing);
     await openPhoneFold(tester, 'phone-dnd-options');
     final keep = find.widgetWithText(ListPageRow, '保持 root 通道');
     expect(find.descendant(of: keep, matching: find.textContaining('给不给仍由管理器决定')), findsOneWidget);
-    expect(tester.widget<Switch>(find.descendant(of: keep, matching: find.byType(Switch))).value, isFalse);
+    expect(tester.widget<Switch>(find.descendant(of: keep, matching: find.byType(Switch))).value, isTrue);
     expect(native.callsOf('setBackgroundKeep'), isEmpty);
 
     await tester.tap(find.descendant(of: keep, matching: find.byType(Switch)));
     await tester.pumpAndSettle();
     expect(native.callsOf('setBackgroundKeep').map((c) => c.arguments), [
-      {'mode': 'root', 'enabled': true},
+      {'mode': 'root', 'enabled': false},
     ]);
     expect(acting(native), isEmpty);
+  });
+
+  testWidgets('with 保持 off and a channel in use, the page says it reconnects after a restart',
+      (tester) async {
+    await pumpPhone(
+      tester,
+      const PhoneDndPage(),
+      native: FakePhoneNative(
+        status: privilegedStatus(mode: 'root', ready: true, root: {'checked': true, 'connected': true}),
+      ),
+    );
+    await openPhoneFold(tester, 'phone-dnd-options');
+    expect(find.text('重启手机后，锁屏或亮屏时会重新连上。'), findsOneWidget);
   });
 
   testWidgets('with 保持 on, the line under it says how reconnecting goes', (tester) async {

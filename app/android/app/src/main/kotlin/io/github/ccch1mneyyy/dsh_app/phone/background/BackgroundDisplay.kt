@@ -52,6 +52,7 @@ class BackgroundDisplay internal constructor(
     private val localOcrAllowed: (PhoneAppIdentity) -> Boolean = { false },
     private val installedPackage: String = SafetyRules.OWN_PACKAGE,
     private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
+    private val lockedRootProvider: () -> Boolean = { false },
 ) : PhoneDriver {
 
     private val resourceIo = BackgroundDisplayIo<PrivilegedChannel>()
@@ -64,8 +65,18 @@ class BackgroundDisplay internal constructor(
         return reply
     }
 
-    private fun scopedCall(peer: PrivilegedChannel, request: Bundle, beforeSend: () -> Unit = {}): Bundle =
-        recordDisplay(OwnerScopeProtocol.execute(peer, ownerToken, request, beforeSend))
+    /** This display was opened under a locked screen; every request of the task carries that fact. */
+    @Volatile private var lockedWork = false
+
+    /**
+     * The phone is locked, and this task's display was opened under root: every request of the
+     * task carries that fact so the display keeps working while locked. The main screen is never
+     * part of it, and a channel that is not root never gets the flag.
+     */
+    private fun scopedCall(peer: PrivilegedChannel, request: Bundle, beforeSend: () -> Unit = {}): Bundle {
+        if (lockedWork) request.putBoolean(Proto.LOCKED_WORK, true)
+        return recordDisplay(OwnerScopeProtocol.execute(peer, ownerToken, request, beforeSend))
+    }
 
     internal fun seal() { resourceIo.seal(); coordinateImage.invalidateScope() }
     /** Called after the original worker drained. Discard all local action/observation state. */
@@ -274,6 +285,7 @@ class BackgroundDisplay internal constructor(
                 }
                 check(mayUse()) { Reasons.of("deviceUnavailable") }
                 val active = channel()
+                if (!lockedWork && lockedRootProvider()) lockedWork = true
                 val request = Bundle().apply {
                     putString(Proto.OP, Proto.OP_LAUNCH)
                     putInt(Proto.RELEASE_RECEIPT, 1)

@@ -55,7 +55,11 @@ internal class PrivilegedDisplayHost(private val context: Context) {
                 putInt(Proto.SKYDIVE_VERSION, 1)
             }
         }
-        if (op in SKYDIVE_OPS) return skydive.handle(op, request)
+        if (op in SKYDIVE_OPS) return skydive.handle(op, request).let { reply ->
+            // Echo only a fact the caller sent: a locked-screen session is the background display one.
+            if (request.getBoolean(Proto.LOCKED_WORK)) reply.apply { putBoolean(Proto.LOCKED_WORK, true) }
+            else reply
+        }
         if (op == Proto.OP_DESTROY || op == Proto.OP_GRANT_SECURE_SETTINGS) {
             if (op == Proto.OP_DESTROY) runCatching { skydive.stop() }
             scopes.enterGlobal()?.let { return failure(it) }

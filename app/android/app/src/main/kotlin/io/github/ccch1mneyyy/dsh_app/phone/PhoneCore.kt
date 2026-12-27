@@ -32,6 +32,8 @@ interface PhoneEnv {
     fun a11yState(): A11yState
     /** Why the background display can't be used, as a sentence for the model. */
     fun backgroundUnavailable(): String
+    /** A locked phone: true only when the chosen channel keeps a locked screen working (root). */
+    fun lockedWork(): Boolean = false
     fun system(): SystemApi
     fun androidShell(): PhoneShellExecutor? = null
     fun uiText(): PhoneUiText = PhoneUiText.DEFAULT
@@ -236,7 +238,11 @@ class PhoneCore(
         val selection = checkNotNull(call.replay)
         val selections = checkNotNull(call.replaySelections)
         val outcomes = checkNotNull(call.replayOutcomes)
-        fun live() = current(owner) && !tasks.isPaused && !env.isLocked() && env.enabled() &&
+        fun replayLocked(): Boolean = when (call.screens.single()) {
+            PhoneScreen.MAIN -> env.isLocked()
+            PhoneScreen.BACKGROUND -> env.isLocked() && !env.lockedWork()
+        }
+        fun live() = current(owner) && !tasks.isPaused && !replayLocked() && env.enabled() &&
             selection.sourceCurrent() && selections.current(selection)
         fun stop(reason: String): Out = Out(reason + " 已停止路线，不会自动重试；请交回用户或模型。", // l10n:keep replay result
             error = true, summary = REPLAY, decision = "handed_back")
@@ -1792,7 +1798,8 @@ class PhoneCore(
                 val url = a.str("url")
                 // l10n:keep agent tool result
                 if ((appQ == null) == (url == null)) return Either.Left(Out("open 需要 app 或 url，二选一。", error = true))
-                if (env.isLocked()) return Either.Left(locked("open"))
+                val backgroundOpen = a.bool("background") == true && url == null
+                if (lockedFor(if (backgroundOpen) PhoneScreen.BACKGROUND else PhoneScreen.MAIN)) return Either.Left(locked("open"))
                 if (url != null) {
                     // l10n:keep agent tool result
                     if (a.bool("background") == true) return Either.Left(Out("后台屏只能用 app 打开应用，不支持链接。", error = true))
@@ -1854,7 +1861,7 @@ class PhoneCore(
         val a = call.args
         val url = a.str("url")
         val background = a.bool("background") == true
-        if (env.isLocked()) return locked("open")
+        if (lockedFor(if (background) PhoneScreen.BACKGROUND else PhoneScreen.MAIN)) return locked("open")
         val plan = checkNotNull(call.launch)
         if (url != null) {
             val summary = ui.get("phone_log_open_url_scheme", "打开链接 %1\$s:", url.substringBefore(':')) // l10n:keep test default
@@ -2243,6 +2250,11 @@ class PhoneCore(
     private fun locked(summary: String) =
         // l10n:keep agent tool result
         Out("手机锁着屏，DSH 不在锁屏状态下操作。请用户解锁后再说一声。", error = true, summary = summary, decision = "refused:locked")
+    /** The phone is locked and this screen may not be driven then. */
+    private fun lockedFor(screen: PhoneScreen): Boolean = when (screen) {
+        PhoneScreen.MAIN -> env.isLocked()
+        PhoneScreen.BACKGROUND -> env.isLocked() && !env.lockedWork()
+    }
 
     /** Filter an observation for this invocation. The final tool output separately commits its public id. */
     private fun returnedScreen(driver: PhoneDriver, snapshot: ScreenSnapshot, owner: PhoneTasks.Owner,
@@ -2381,7 +2393,7 @@ class PhoneCore(
             is Either.Left -> return Out(d.value, error = true, summary = summary, decision = "unavailable")
             is Either.Right -> d.value
         }
-        if (env.isLocked()) return locked(summary)
+        if (lockedFor(which)) return locked(summary)
         lastScreen = which
         say(owner, if (which == PhoneScreen.BACKGROUND) ui.get("phone_reading_background", "DSH 正在看后台屏") else ui.get("phone_reading_screen", "DSH 正在看屏幕")) // l10n:keep test default
         if (!current(owner)) return stoppedOut(summary)
@@ -2419,7 +2431,7 @@ class PhoneCore(
             is Either.Left -> return Out(d.value, error = true, summary = summary, decision = "unavailable")
             is Either.Right -> d.value
         }
-        if (env.isLocked()) return locked(summary)
+        if (lockedFor(which)) return locked(summary)
         lastScreen = which
         val pkg = driver.foregroundPackage()
         safety.checkRead(pkg, null)?.let {
@@ -2534,7 +2546,7 @@ class PhoneCore(
             is Either.Right -> route.value
         }
         if (!current(owner)) return stoppedOut(summary)
-        if (env.isLocked()) return locked(summary)
+        if (lockedFor(which)) return locked(summary)
         val driver = when (val d = driverFor(which, owner)) {
             is Either.Left -> return Out(d.value, error = true, summary = summary, decision = "unavailable")
             is Either.Right -> d.value
@@ -2570,7 +2582,7 @@ class PhoneCore(
             }
             val failure = AtomicReference<SafetyGate.Verdict.Refuse?>(null)
             fun allowed(): Boolean {
-                if (!current(owner) || tasks.isPaused || env.isLocked()) return false
+                if (!current(owner) || tasks.isPaused || lockedFor(which)) return false
                 if (failure.get() != null) return false
                 val latest = verdict()
                 if (latest is SafetyGate.Verdict.Refuse) failure.compareAndSet(null, latest)
@@ -2685,7 +2697,7 @@ class PhoneCore(
             is Either.Left -> return Out(d.value, error = true, summary = summary, decision = "unavailable")
             is Either.Right -> d.value
         }
-        if (env.isLocked()) return locked(summary)
+        if (lockedFor(which)) return locked(summary)
         lastScreen = which
         val elementTarget = if (id != null && requestedKind != WriteKind.TAP_XY) {
             val resolution = when {
@@ -2872,7 +2884,7 @@ class PhoneCore(
         }
         ticket = skillTrace.beginAction(owner, action, target, pkg)
         var submitDecision: String? = null
-        fun dispatchAllowed() = current(owner) && !env.isLocked() && deadline?.reached?.get() != true &&
+        fun dispatchAllowed() = current(owner) && !lockedFor(which) && deadline?.reached?.get() != true &&
             deadline?.cancelled?.get() != true && policyAllowed() && deadline?.allowed() != false
         val res = traceResult(ticket) {
             var result = if (deadline?.allowed() == false) dispatchRefusal(deadline, summary) else {
@@ -2990,15 +3002,17 @@ class PhoneCore(
     /** The element no longer matches its snapshot: refuse and show the screen as it is now. */
     private fun stale(driver: PhoneDriver, sid: String, summary: String, owner: PhoneTasks.Owner, refusal: String? = null,
                       priorSources: Set<String> = emptySet()): Out {
+        // The stale element's own screen decides whether a locked phone blocks the re-read.
+        fun staleLocked(): Boolean = env.isLocked() && (driver.screen == PhoneScreen.MAIN || !env.lockedWork())
         val now = try {
-            if (!tasks.isCurrent(owner) || Thread.currentThread().isInterrupted || env.isLocked()) null
+            if (!tasks.isCurrent(owner) || Thread.currentThread().isInterrupted || staleLocked()) null
             else {
                 val pkg = driver.foregroundPackage()
                 if (safety.checkRead(pkg, null) != null || !tasks.isCurrent(owner) ||
-                    Thread.currentThread().isInterrupted || env.isLocked()) null
+                    Thread.currentThread().isInterrupted || staleLocked()) null
                 else {
                     val observed = driver.observe(detail = false, image = false)
-                    if (!tasks.isCurrent(owner) || Thread.currentThread().isInterrupted || env.isLocked()) null
+                    if (!tasks.isCurrent(owner) || Thread.currentThread().isInterrupted || staleLocked()) null
                     else returnedScreen(driver, observed, owner)
                 }
             }
@@ -3046,7 +3060,7 @@ class PhoneCore(
             is Either.Left -> return Out(d.value, error = true, summary = summary, decision = "unavailable")
             is Either.Right -> d.value
         }
-        if (env.isLocked()) return locked(summary)
+        if (lockedFor(which)) return locked(summary)
         lastScreen = which
         say(owner, ui.get("phone_status_press", "DSH 正在操作 · 按%1\$s", when (key) { // l10n:keep test default
             PhoneAction.GlobalKey.BACK -> ui.get("phone_key_back", "返回") // l10n:keep test default

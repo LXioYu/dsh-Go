@@ -408,7 +408,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
         children: [
           BulletLines([
             l10n.phoneDndKeepUnlocked,
-            if (!bg.keep.enabled) l10n.phoneDndReactivate,
+            if (using != PhonePrivilegedMode.off && !bg.keep.enabled) l10n.phoneDndReactivate,
             if (using == PhonePrivilegedMode.off ||
                 using == PhonePrivilegedMode.shizuku ||
                 using == PhonePrivilegedMode.adb)
@@ -440,8 +440,8 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     );
   }
 
-  /// 保持 for the channel in use, off until the person turns it on: this
-  /// switch is the only thing that writes it. Consent stays here; reconnect
+  /// 保持 for the channel in use: a chosen channel is kept by default,
+  /// and this switch is the only thing that turns that back off. Reconnect
   /// progress and failures stay visible outside the fold.
   Widget _keepRow(PhonePrivilegedMode mode, PhonePrivilegedKeepStatus keep) {
     final l10n = context.l10n;

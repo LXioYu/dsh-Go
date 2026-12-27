@@ -19999,10 +19999,13 @@ class L10nKo extends L10n {
   String get phoneDndRequirements => '사용 조건';
 
   @override
-  String get phoneDndKeepUnlocked => '화면을 켜고 잠금 해제 상태로 유지하세요.';
+  String get phoneDndKeepUnlocked => 'Root는 잠금 상태에서도 사용할 수 있고, 다른 채널은 화면이 켜지고 잠금 해제된 상태여야 합니다.';
 
   @override
-  String get phoneDndReactivate => '휴대폰을 재부팅한 뒤 다시 활성화하세요.';
+  String get phoneDndReactivate => '재부팅 후에는 잠금 상태 또는 화면이 켜져 있을 때 다시 연결됩니다.';
+
+  @override
+  String get phoneDndRootAutoRestore => '켜져 있으면 연결이 끊겨도 자동으로 다시 연결됩니다.';
 
   @override
   String get phoneDndKeepDebugging => 'Shizuku 또는 직접 ADB를 사용할 때는 Wi-Fi에 연결하고 무선 디버깅을 켜 두세요.';

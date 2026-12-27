@@ -20802,10 +20802,14 @@ class L10nEn extends L10n {
   String get phoneDndRequirements => 'Requirements';
 
   @override
-  String get phoneDndKeepUnlocked => 'Keep the screen on and unlocked.';
+  String get phoneDndKeepUnlocked =>
+      'With Root it also works while locked; other channels need the screen on and unlocked.';
 
   @override
-  String get phoneDndReactivate => 'Reactivate after restarting your phone.';
+  String get phoneDndReactivate => 'After a restart it reconnects when the phone is locked or unlocked.';
+
+  @override
+  String get phoneDndRootAutoRestore => 'While it is on, a dropped channel is reconnected automatically.';
 
   @override
   String get phoneDndKeepDebugging => 'With Shizuku or Direct ADB, stay on Wi-Fi with Wireless debugging on.';

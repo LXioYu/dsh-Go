@@ -19966,10 +19966,13 @@ class L10nJa extends L10n {
   String get phoneDndRequirements => '利用条件';
 
   @override
-  String get phoneDndKeepUnlocked => '画面を点灯し、ロック解除した状態を維持してください。';
+  String get phoneDndKeepUnlocked => 'Root ならロック中も使えます。他のチャンネルは画面点灯・ロック解除が必要です。';
 
   @override
-  String get phoneDndReactivate => '端末を再起動した後は再有効化が必要です。';
+  String get phoneDndReactivate => '再起動後は、ロック中または画面点灯時に再接続します。';
+
+  @override
+  String get phoneDndRootAutoRestore => 'オンにしておくと、切断後に自動で再接続します。';
 
   @override
   String get phoneDndKeepDebugging => 'Shizuku またはダイレクトADB を使う場合は、Wi‑Fi に接続しワイヤレスデバッグをオンに保ってください。';

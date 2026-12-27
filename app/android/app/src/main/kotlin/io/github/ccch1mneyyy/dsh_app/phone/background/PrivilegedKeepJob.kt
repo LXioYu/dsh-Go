@@ -48,8 +48,12 @@ class PrivilegedKeepJob : JobService() {
         private const val JOB_ID = 0x44534850
         private fun wanted(context: Context): String {
             if (Build.VERSION.SDK_INT < BackgroundPolicy.MIN_SDK || !PhoneControl.switchedOn(context)) return "off"
-            return context.getSharedPreferences("phone-privileged-keep", Context.MODE_PRIVATE)
-                .getString("keptMode", "off")?.takeIf { it in PrivilegedKeepState.MODES } ?: "off"
+            val kept = context.getSharedPreferences("phone-privileged-keep", Context.MODE_PRIVATE)
+                .getString("keptMode", "off")?.takeIf { it in PrivilegedKeepState.MODES }
+            if (kept != null) return kept
+            // A chosen channel stays kept even before its first save; a chosen-but-not-kept channel stays off.
+            return context.getSharedPreferences("phone-background", Context.MODE_PRIVATE)
+                .getString("mode", "off")?.takeIf { it in PrivilegedKeepState.MODES } ?: "off"
         }
         fun schedule(context: Context) {
             val mode = wanted(context)

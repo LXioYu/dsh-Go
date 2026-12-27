@@ -115,6 +115,8 @@ class PrivilegedDisplayCore internal constructor(
     private var height = 0
     private val released = AtomicBoolean(false)
     private var strictOwner = hosted != null
+    /** The owner's display was opened under a locked screen: its work never touches the main screen. */
+    private var lockedWork = false
     private val handoff = OwnedTaskHandoff()
     private var targetSequence: SelfCheckTargetSequence? = hosted?.target?.let { SelfCheckTargetSequence(it.owner, it.run, it.c2) }
     private var targetSnapshot: TargetSnapshot? = null
@@ -216,6 +218,7 @@ class PrivilegedDisplayCore internal constructor(
                 // reports it from the real operation, with its own error code.
                 response.putInt(Proto.RELEASE_RECEIPT, 1)
                 response.putInt(Proto.SELF_CHECK_PROBE_VERSION, 1)
+                response.putInt(Proto.LOCKED_WORK, 1)
                 // The fixed self-check target only: it reads these task fields on the main display.
                 if (Build.VERSION.SDK_INT >= 34 && runCatching {
                     rootTaskInfoType.getField("topActivity")
@@ -373,10 +376,12 @@ class PrivilegedDisplayCore internal constructor(
         }
         if (strictOwner && displayApiReleased) throw Fault("releasePending")
         if (strictOwner && (readerAllocationUncertain || display == null && (displayCreationAttempted || reader != null || pendingReader != null))) throw Fault("releaseUnconfirmed")
-        if (isKeyguardLocked()) throw Fault("locked")
+        if (lockedWork && isKeyguardLocked()) lockedCheck(request)
+        if (keyguardBlocks(request)) throw Fault("locked")
         val pkg = request.getString(Proto.PKG).orEmpty()
         if (!PACKAGE.matches(pkg)) throw Fault("invalidArguments")
         val opening = op == Proto.OP_CREATE || op == Proto.OP_LAUNCH
+        if (opening && lockedWork(request)) lockedWork = true
         if (!opening) requireDisplay() else owner = ownerId
         // The app the App addressed: what it opened, or what its last read showed on top.
         val expected = TargetIdentity.requested(pkg, request.get(Proto.TARGET_UID))
@@ -2799,6 +2804,14 @@ class PrivilegedDisplayCore internal constructor(
         keyguardLockedQuery.invoke(windowManager) as Boolean
     } catch (e: InvocationTargetException) {
         throw e.targetException
+    }
+
+    /** A request that marks the App's own locked work (only a root channel sends that flag). */
+    private fun lockedWork(request: Bundle): Boolean = request.getBoolean(Proto.LOCKED_WORK)
+    private fun keyguardBlocks(request: Bundle): Boolean = isKeyguardLocked() && !lockedWork(request)
+    /** A request on a screen opened under a locked screen: its App and the locked flag must persist. */
+    private fun lockedCheck(request: Bundle) {
+        if (!lockedWork(request) || request.getString(Proto.PKG).isNullOrEmpty()) throw Fault("locked")
     }
 
     private fun setImePolicyHide(displayId: Int) {

@@ -58,6 +58,28 @@ class PrivilegedKeepStateTest {
         assertTrue(enabled().enabled)
         assertEquals("idle", enabled().map(false)["phase"])
     }
+    @Test fun aChosenChannelIsKeptOnTheNextAppOpenUntilItsSwitchIsTurnedOff() {
+        // The app was killed after the channel was chosen: only the chosen mode survived.
+        val s = PrivilegedKeepState("off", true, true)
+        s.select("root")
+        assertFalse(s.enabled)
+        val ticket = checkNotNull(s.rekeep())
+        assertEquals("root", ticket.mode)
+        assertFalse(s.enabled) // consent exists, but it is not persisted yet
+        assertTrue(s.saved(ticket, true))
+        assertTrue(s.enabled)
+        assertNotNull(s.begin(0))
+        // Turning the keep switch off is an explicit choice: the next app open re-keeps it only
+        // while the channel is still the chosen one, and a channel switched to off never revives.
+        val off = s.configure("off")
+        assertTrue(s.saved(off, true))
+        s.select("root")
+        assertNotNull(s.automatic()) // choosing it again keeps it again
+        s.select("off")
+        assertNull(s.automatic())
+        assertNull(s.rekeep())
+    }
+
     @Test fun noRestoringUntilExplicitConsentWasSaved() {
         val s = PrivilegedKeepState("off", true, true)
         s.select("root")

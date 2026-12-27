@@ -58,6 +58,18 @@ internal class PrivilegedKeepState(savedMode: String, phoneEnabled: Boolean, sup
         phase = "disabled"; reason = null; nextCheck = 0; wirelessAttempted = false
     }
 
+    /** A chosen channel stays kept until its keep switch off, or the channel itself, clears it. */
+    @Synchronized fun automatic(): Ticket? {
+        val current = selection
+        if (current.mode == "off" || current.mode !in MODES || current.kept != "off") return null
+        selection = Selection(current.generation + 1, current.mode, current.mode, false)
+        phase = "idle"; reason = null; nextCheck = 0; wirelessAttempted = false
+        return Ticket(selection.generation, selection.mode)
+    }
+
+    /** Re-keeps the chosen channel after a process restart lost the consent while it was left chosen. */
+    @Synchronized fun rekeep(): Ticket? = if (selection.mode != "off" && selection.kept == "off") automatic() else null
+
     @Synchronized fun begin(now: Long): Ticket? {
         if (!enabled || pending != null || now < nextCheck) return null
         return Ticket(selection.generation, selection.mode).also {

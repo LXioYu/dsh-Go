@@ -1045,6 +1045,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
                 stopSelfChecks()
                 if (previewLazy.isInitialized()) preview.refresh()
                 val bg = existingBackground()
+                // Root keeps its channel and background display through a locked screen: a task
+                // working there is not interrupted; everything else still stops on screen-off.
+                if (bg != null && bg.lockedWorkAllowed()) return
                 if (bg != null) {
                     bg.requestInterrupt {
                         sessions.stopAll("熄屏", PhoneTasks.StopSource.SCREEN_OFF) // l10n:keep agent stop reason
@@ -1465,6 +1468,10 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         val power = app.getSystemService(Context.POWER_SERVICE) as PowerManager
         return km.isKeyguardLocked || !power.isInteractive
     }
+
+    /** Only the root channel keeps the background display working on a locked screen. */
+    override fun lockedWork(): Boolean =
+        backgroundLazy.isInitialized() && background.lockedScreen() && background.lockedWorkAllowed()
 
     private val tracedGate by lazy { PhoneTraceGate(trace, tasks, prompts) }
     override fun gate(): UserGate = tracedGate

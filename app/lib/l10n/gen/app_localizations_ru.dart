@@ -21604,10 +21604,15 @@ class L10nRu extends L10n {
   String get phoneDndRequirements => 'Условия работы';
 
   @override
-  String get phoneDndKeepUnlocked => 'Держите экран включённым и разблокированным.';
+  String get phoneDndKeepUnlocked =>
+      'С Root работает и на заблокированном экране; другим каналам нужен включённый и разблокированный экран.';
 
   @override
-  String get phoneDndReactivate => 'После перезагрузки телефона активируйте повторно.';
+  String get phoneDndReactivate => 'После перезагрузки подключается снова, когда экран заблокирован или включён.';
+
+  @override
+  String get phoneDndRootAutoRestore =>
+      'Пока выключатель включён, после обрыва канал подключается снова автоматически.';
 
   @override
   String get phoneDndKeepDebugging =>
