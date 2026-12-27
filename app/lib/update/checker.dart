@@ -54,7 +54,10 @@ class UpdateChecker {
   /// get the plain [updaterAgent].
   final String? userAgent;
 
-  static const _timeout = Duration(seconds: 12);
+  /// GitHub's manifest redirects through github.com to the asset host; on a
+  /// mobile network that took 11–14 s in 2026-12. A 12 s deadline turned those
+  /// answers into failures.
+  static const _timeout = Duration(seconds: 25);
 
   Future<CheckResult> check({String? preferred}) async {
     final endpoints = sources.metadataEndpoints(preferred: preferred);

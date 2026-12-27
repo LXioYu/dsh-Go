@@ -204,17 +204,44 @@ jobs:
         id: assets
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
+          BUILD_NUMBER: ${{ steps.version.outputs.code }}
+          SOURCE_SHA: ${{ needs.sync.outputs.sha }}
         run: |
           set -euo pipefail
           out=app/build/app/outputs/flutter-apk
           apk="dsh-go-$VERSION_NAME-chroot-arm64.apk"
           mv "$out/app-arm64-release.apk" "$out/$apk"
           (cd "$out" && sha256sum "$apk" > SHA256SUMS)
+          tag="chroot-v$VERSION_NAME-$BUILD_NUMBER"
+          # read side of the in-app update: without this file `releases/latest/download
+          # /update.json` 404s and the app is left with the rate-limited REST API only.
+          python3 - "$out" "$apk" "$VERSION_NAME" "$BUILD_NUMBER" "$tag" "$SOURCE_SHA" <<'PY'
+          import datetime, hashlib, json, os, pathlib, sys
+
+          out, apk, name, build, tag, sha = sys.argv[1:7]
+          path = pathlib.Path(out, apk)
+          digest = hashlib.sha256()
+          with path.open('rb') as stream:
+              for chunk in iter(lambda: stream.read(1 << 20), b''):
+                  digest.update(chunk)
+          manifest = {
+              'schema': 1,
+              'version': f'{name}+{build}',
+              'tag': tag,
+              'title': f'DSH Go chroot {name} (build {build})',
+              'publishedAt': datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z'),
+              'notes': f'Chroot-enabled arm64 release built from {sha}, upstream {name}, signed with the fork release key.',
+              'page': f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/releases/tag/{tag}',
+              'assets': {'arm64': {'name': apk, 'size': path.stat().st_size, 'sha256': digest.hexdigest()}},
+          }
+          pathlib.Path(out, 'update.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          PY
           {
             echo "apk=$apk"
             echo "out=$out"
           } >> "$GITHUB_OUTPUT"
           cat "$out/SHA256SUMS"
+          cat "$out/update.json"
       - name: Keep the APK as a run artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -222,6 +249,7 @@ jobs:
           path: |
             ${{ steps.assets.outputs.out }}/dsh-go-*.apk
             ${{ steps.assets.outputs.out }}/SHA256SUMS
+            ${{ steps.assets.outputs.out }}/update.json
           retention-days: 14
       - name: Publish the release
         env:
@@ -236,4 +264,4 @@ jobs:
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
             --title "DSH Go chroot $VERSION_NAME (build $BUILD_NUMBER)" \
             --notes "Chroot-enabled arm64 release built from ${{ needs.sync.outputs.sha }}, upstream $VERSION_NAME, signed with the fork's release key." \
-            "$OUT/$APK" "$OUT/SHA256SUMS"
+            "$OUT/$APK" "$OUT/SHA256SUMS" "$OUT/update.json"
