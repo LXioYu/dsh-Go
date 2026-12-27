@@ -203,14 +203,16 @@ void main() {
   });
 
   testWidgets('Shizuku connect is explicit and does not use display methods', (tester) async {
+    // A page opened on an already-chosen channel connects it once by itself.
     final native = await _pump(
       tester,
       native: ShellNative(status: shellStatus(enabled: true, shizukuGranted: true, reasonCode: 'notConnected')),
     );
-    expect(native.calls.map((call) => call.method), ['androidShellStatus']);
-    await _tap(tester, 'android-shell-connect-shizuku');
     expect(native.callsOf('androidShellConnect'), hasLength(1));
     expect(native.callsOf('androidShellConnect').single.arguments, isEmpty);
+    // A second connect is only the person tapping the row.
+    await _tap(tester, 'android-shell-connect-shizuku');
+    expect(native.callsOf('androidShellConnect'), hasLength(2));
     expect(native.callsOf('setBackgroundMode'), isEmpty);
     expect(native.callsOf('requestShizukuPermission'), isEmpty);
   });
@@ -500,6 +502,38 @@ void main() {
       expect(native.callsOf('configureAndroidShell').single.arguments, {'enabled': false, 'backend': 'shizuku'});
       expect(_switch(tester).value, isFalse);
       expect(find.byKey(const ValueKey('android-shell-root-locked')), findsNothing);
+    });
+
+    testWidgets('an already chosen channel connects itself when the page opens', (tester) async {
+      final native = await _pump(
+        tester,
+        native: ShellNative(
+          status: _rootStatus(enabled: true, backend: 'root', reasonCode: 'notConnected'),
+        ),
+      );
+      expect(native.callsOf('androidShellConnect'), hasLength(1));
+      expect(native.callsOf('androidShellConnect').single.arguments, isEmpty);
+    });
+
+    testWidgets('a channel that failed to connect is not retried in a loop', (tester) async {
+      final native = await _pump(
+        tester,
+        native: ShellNative(
+          status: _rootStatus(enabled: true, backend: 'root', reasonCode: 'notConnected'),
+        ),
+      );
+      expect(native.callsOf('androidShellConnect'), hasLength(1));
+      await tester.tap(find.text(appL10n.androidShellRefresh));
+      await tester.pumpAndSettle();
+      expect(native.callsOf('androidShellConnect'), hasLength(1));
+    });
+
+    testWidgets('an ADB connection stays manual: it needs a port from the person', (tester) async {
+      final native = await _pump(
+        tester,
+        native: ShellNative(status: shellStatus(enabled: true, backend: 'adb', adbPaired: true, reasonCode: 'notConnected')),
+      );
+      expect(native.callsOf('androidShellConnect'), isEmpty);
     });
 
     test('root error codes are localized', () {

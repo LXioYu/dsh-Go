@@ -113,6 +113,24 @@ class AndroidShellController internal constructor(
         return status() + mapOf("ok" to true, "errorCode" to null)
     }
 
+    /**
+     * App open / process start: a channel the person chose reconnects by itself. The selection
+     * already persisted (enabled + backend); a channel that cannot connect leaves its reason in
+     * [status] and is retried on the next open, never in a loop. Nothing runs while off, and
+     * [mayStart] lets the app open revoke a connect that was queued behind earlier work.
+     */
+    fun attach(mayStart: () -> Boolean = { true }) {
+        // A channel that is off, already connected, or being set up has nothing to redo.
+        val chosen = synchronized(guard) {
+            if (!enabled || setupBusy || active != null || readyLink?.alive() == true) return
+            backend
+        }
+        // ADB needs a port the person types; Root and Shizuku reconnect by themselves.
+        if (chosen == "adb") return
+        if (!runCatching(mayStart).getOrDefault(false)) return
+        connect()
+    }
+
     fun requestShizukuPermission(): Boolean = shizuku?.requestPermission() == true
     fun startAdbPairing(): Map<String, Any?> = adb?.startPairing() ?: mapOf("ok" to false, "errorCode" to "unavailable")
 

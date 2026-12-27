@@ -67,6 +67,9 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
   int _read = 0;
   int _operation = 0;
 
+  /// This page already reconnected once; a failed connect is not retried in a loop.
+  bool _autoConnected = false;
+
   @override
   void initState() {
     super.initState();
@@ -93,6 +96,16 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
       _status = status;
       _loading = false;
     });
+    // Opening the page reconnects the channel the person already chose. Nothing runs while the
+    // shell switch is off, while a setup is in flight, or when the channel is already ready.
+    if (!_autoConnected && status.enabled && status.reasonCode == 'notConnected' &&
+        !_busy && !_stopping && mounted) {
+      // ADB needs a port typed by the person: that connect stays a manual step.
+      if (status.backend != AndroidShellBackend.adb) {
+        _autoConnected = true;
+        unawaited(_run(() => _channel.connect()));
+      }
+    }
   }
 
   Future<void> _run(Future<AndroidShellResult> Function() action) async {

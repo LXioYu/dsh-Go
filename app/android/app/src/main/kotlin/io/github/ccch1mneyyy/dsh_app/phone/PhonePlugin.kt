@@ -184,6 +184,8 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                     PrivilegedKeepJob.schedule(appContext)
                 }
             }
+            // Android Shell keeps its chosen channel too: open the app and it is connected again.
+            io.execute { runCatching { ctrl.shell.attach { attached && PhoneControl.peek() === ctrl } } }
         }
     }
 
