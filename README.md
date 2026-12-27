@@ -1,6 +1,8 @@
-# README
+# DSH Go · chroot 版
 
-这个仓库是 [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go) 的 chroot 分支发布版，Android 版只通过 **chroot** 启动本机引擎（需要已 Root 的手机）。本 README 只记录本仓库相对上游做过的改动。
+这是 [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go) 的 chroot 分支发布版：Android 端**只通过 chroot 启动本机引擎**（需要已 Root 的手机）。
+
+本仓库只做两件事：把上游代码同步下来，按 chroot 的方式打包装到手机上，并带上下面这些改动。这个 README 只记录本仓库相对上游做过的改动。
 
 ## 自动构建
 
@@ -34,4 +36,5 @@
 
 **4. 其他**
 
+- 六种语言（简体中文 / English / 日本語 / 한국어 / Русский / Español）的对应文案同步更新。
 - 新增对应的自动化测试。
