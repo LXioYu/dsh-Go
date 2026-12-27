@@ -21,6 +21,7 @@ import io.github.ccch1mneyyy.dsh_app.runtime.PhoneSkillBundleReader
 import io.github.ccch1mneyyy.dsh_app.phone.a11y.OverlayPrefs
 import io.github.ccch1mneyyy.dsh_app.notify.LiveActivity
 import io.github.ccch1mneyyy.dsh_app.phone.background.PrivilegedActionGate
+import io.github.ccch1mneyyy.dsh_app.phone.background.PrivilegedKeepJob
 import io.github.ccch1mneyyy.dsh_app.phone.trace.PhoneTraceChannel
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
@@ -180,7 +181,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
             main.post {
                 if (attached) {
                     ctrl.background.attach()
-                    io.github.ccch1mneyyy.dsh_app.phone.background.PrivilegedKeepJob.schedule(appContext)
+                    PrivilegedKeepJob.schedule(appContext)
                 }
             }
         }
