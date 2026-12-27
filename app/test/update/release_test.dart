@@ -65,7 +65,7 @@ void main() {
       expect(githubTagVersion(null), isNull);
     });
 
-    test("the fork\'s chroot tags name the version and the build number", () {
+    test("the fork’s chroot tags name the version and the build number", () {
       final v = githubTagVersion('chroot-v2.3.3-12271624')!;
       expect(v.toString(), '2.3.3+12271624');
       expect(v.name, '2.3.3');
